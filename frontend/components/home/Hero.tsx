@@ -11,25 +11,35 @@ const curtain = [0.76, 0, 0.24, 1] as const;
 // takes the glossy "stock render" edge off the footage.
 const GRADE = "saturate(0.55) contrast(0.95) brightness(0.82) sepia(0.12)";
 
-// Video plays at 65% speed (a 35% slowdown) for a more cinematic feel —
+// Video plays at half speed for a more cinematic feel —
 // this only changes playback rate, so the source quality is untouched.
 const VIDEO_PLAYBACK_RATE = 0.5;
 // Fallback only: normally the hero plays the moment <LoadingScreen> opens
 // its curtain ("loader-done"), so the two read as one continuous sequence.
-const TEXT_REVEAL_FALLBACK_MS = 5000;
+const TEXT_REVEAL_FALLBACK_MS = 2500;
+
+/**
+ * Smaller phone version and still frame for a hero video. Cloudinary makes
+ * both on the fly from the URL; videos in /uploads/hero have them saved
+ * alongside as "-mobile.mp4" and "-poster.jpg". If either file is missing the
+ * browser falls back to the full video, or to an empty frame until it plays.
+ */
+function videoVariants(src: string): { mobile: string; poster?: string } {
+  if (src.includes("res.cloudinary.com/")) {
+    return {
+      mobile: src.replace("/upload/", "/upload/w_854/"),
+      poster: src.replace("/upload/", "/upload/so_0,w_1280/").replace(/\.\w+$/, ".jpg"),
+    };
+  }
+  if (src.startsWith("/uploads/hero/")) {
+    return { mobile: src.replace(/\.mp4$/, "-mobile.mp4"), poster: src.replace(/\.mp4$/, "-poster.jpg") };
+  }
+  return { mobile: src };
+}
 
 export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideoUrl?: string | null }) {
   const videoSrc = heroVideoUrl || "/video/hero-bg.mp4";
-  // The mobile variant is generated on the fly by Cloudinary via a w_854
-  // resize transformation inserted into the URL — not a separately
-  // pre-transcoded file (see app/api/admin/upload/route.ts; local ffmpeg
-  // transcoding was removed since Render's free-tier CPU is far too
-  // throttled for it). Non-Cloudinary sources (e.g. the bundled default
-  // background video) have no smaller variant, so <source media> just
-  // points both sizes at the same file for those.
-  const mobileVideoSrc = videoSrc.includes("res.cloudinary.com/")
-    ? videoSrc.replace("/upload/", "/upload/w_854/")
-    : videoSrc;
+  const { mobile: mobileVideoSrc, poster } = videoVariants(videoSrc);
   const [revealed, setRevealed] = useState(false);
   const [skipVideo, setSkipVideo] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -66,9 +76,6 @@ export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideo
     const slowConnection = conn?.saveData || conn?.effectiveType === "slow-2g" || conn?.effectiveType === "2g";
     if (motionQuery.matches || slowConnection) {
       setSkipVideo(true);
-      // Nothing for <LoadingScreen> to wait for in this case — let it lift
-      // on its own timer instead of sitting through MAX_WAIT_FOR_VIDEO_MS.
-      window.dispatchEvent(new Event("hero-video-ready"));
     }
   }, []);
 
@@ -79,14 +86,7 @@ export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideo
     const onLoaded = () => {
       video.playbackRate = VIDEO_PLAYBACK_RATE;
     };
-    // Tells <LoadingScreen> the video is actually ready to play, instead of
-    // the loading screen lifting on a fixed timer regardless — on a cold
-    // cache the video (several MB) can still be buffering well past that
-    // timer, which used to leave the poster image showing underneath.
-    const onReady = () => window.dispatchEvent(new Event("hero-video-ready"));
     video.addEventListener("loadedmetadata", onLoaded);
-    video.addEventListener("canplay", onReady);
-    if (video.readyState >= 3) onReady(); // already buffered by the time this attaches
 
     // The `autoPlay` attribute isn't honored reliably everywhere (mobile
     // data-saver modes, some in-app/embedded browser webviews) even when
@@ -100,7 +100,6 @@ export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideo
     video.addEventListener("canplay", tryPlay);
     return () => {
       video.removeEventListener("loadedmetadata", onLoaded);
-      video.removeEventListener("canplay", onReady);
       video.removeEventListener("canplay", tryPlay);
     };
   }, [skipVideo]);
@@ -178,6 +177,7 @@ export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideo
                 loop
                 playsInline
                 preload="auto"
+                poster={poster}
                 className="h-full w-full object-cover object-[40%_50%]"
                 style={{ filter: GRADE }}
               >

@@ -99,12 +99,12 @@ export function Navigation({
         <div className="flex items-center justify-between gap-2 rounded-full border border-gold-500/25 bg-ink-950/55 px-2 py-2 shadow-[0_10px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(253,243,208,0.06)] backdrop-blur-xl backdrop-saturate-150 sm:gap-4 sm:px-3">
           <Link href="/" className="flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-2 sm:pr-3" onClick={() => setMobileOpen(false)}>
             <LionMark size={38} />
-            <GoldWordmark className="hidden h-8 w-auto sm:block" fontSize={40} />
+            <GoldWordmark className="hidden h-8 w-auto sm:block lg:hidden min-[1200px]:block" fontSize={40} />
           </Link>
 
           <nav
             ref={navRef}
-            className="no-scrollbar hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-full bg-ink-800/40 p-1.5 lg:flex"
+            className="no-scrollbar hidden min-w-0 flex-1 items-center justify-between gap-0.5 overflow-x-auto rounded-full bg-ink-800/40 p-1.5 lg:flex min-[1360px]:gap-1"
           >
             <NavPill href="/" label="Home" active={isActive("/")} />
             <NavPill href="/projects" label="Projects" active={isActive("/projects")} />
@@ -160,7 +160,7 @@ function NavPill({ href, label, active }: { href: string; label: string; active:
   return (
     <Link
       href={href}
-      className={`group relative whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] font-semibold tracking-wide transition-colors duration-300 ${
+      className={`group relative whitespace-nowrap rounded-full px-2.5 py-2.5 text-[13px] min-[1360px]:px-4 font-semibold tracking-wide transition-colors duration-300 ${
         active ? "text-ink-950" : "text-bone/80 hover:text-gold-200"
       }`}
     >
@@ -172,7 +172,7 @@ function NavPill({ href, label, active }: { href: string; label: string; active:
         />
       )}
       {!active && (
-        <span className="absolute inset-x-4 bottom-1.5 h-px origin-left scale-x-0 bg-gold-300/70 transition-transform duration-500 ease-expo group-hover:scale-x-100" />
+        <span className="absolute inset-x-2.5 bottom-1.5 min-[1360px]:inset-x-4 h-px origin-left scale-x-0 bg-gold-300/70 transition-transform duration-500 ease-expo group-hover:scale-x-100" />
       )}
       <span className="relative">{label}</span>
     </Link>
@@ -286,7 +286,7 @@ function MegaMenuTrigger({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition-colors duration-300 ${
+        className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2.5 text-[13px] min-[1360px]:px-4 font-semibold tracking-wide transition-colors duration-300 ${
           active
             ? "bg-gold-metal text-ink-950 shadow-[0_4px_20px_-4px_rgba(234,190,58,0.6)]"
             : open
