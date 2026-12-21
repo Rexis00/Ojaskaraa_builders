@@ -36,40 +36,36 @@ const points = [
   },
 ];
 
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f3d266" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
+// Bento layout: a couple of feature tiles span two columns so the grid reads
+// as composed, not as eight identical boxes.
+const spans = ["lg:col-span-2", "", "", "", "", "", "lg:col-span-2", ""];
 
 export function WhyChooseOjaskaraa() {
   return (
-    <section className="relative overflow-hidden bg-ink-900 py-24 md:py-32">
+    <section className="relative overflow-hidden bg-ink-900 py-28 md:py-40">
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.25]"
-        style={{ background: "radial-gradient(circle at 15% 20%, #eabe3a 0%, transparent 40%), radial-gradient(circle at 85% 80%, #166049 0%, transparent 40%)" }}
+        className="pointer-events-none absolute inset-0 opacity-30"
+        style={{ background: "radial-gradient(circle at 15% 20%, rgba(234,190,58,0.5) 0%, transparent 35%), radial-gradient(circle at 85% 80%, #166049 0%, transparent 40%)" }}
       />
-      <div className="relative mx-auto max-w-6xl px-6 md:px-10">
-        <Reveal>
-          <SectionHeading
-            eyebrow="The Ojaskaraa Promise"
-            title="Why Choose Ojaskaraa"
-            align="center"
-            className="mx-auto items-center text-center"
-          />
-        </Reveal>
+      <div className="relative mx-auto max-w-[1400px] px-6 md:px-10">
+        <SectionHeading eyebrow="The Ojaskaraa Promise" index="05" title="Why Choose Ojaskaraa" />
 
-        <div className="mx-auto mt-16 grid max-w-4xl grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2">
+        <div className="mt-16 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:mt-20">
           {points.map((p, i) => (
-            <Reveal key={p.title} delay={i * 0.06} className="flex items-start gap-4">
-              <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold-700/40 bg-ink-950/60">
-                <CheckIcon />
-              </span>
-              <div>
-                <p className="font-display text-lg text-bone">{p.title}</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-bone/50">{p.body}</p>
+            <Reveal key={p.title} delay={(i % 4) * 0.08} className={spans[i]}>
+              <div className="group flex h-full min-h-[240px] flex-col justify-between overflow-hidden rounded-2xl border border-gold-700/20 bg-ink-950/60 p-7 backdrop-blur-sm transition-transform duration-700 ease-expo hover:-translate-y-1 md:p-9">
+                <div className="flex items-start justify-between">
+                  <span className="font-serif text-6xl leading-none text-outline transition-colors duration-700 group-hover:text-gold-400/20 md:text-7xl">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="mt-2 h-2.5 w-2.5 rotate-45 border border-gold-400 transition-all duration-700 ease-expo group-hover:rotate-[225deg] group-hover:bg-gold-400" />
+                </div>
+                <div className="mt-10">
+                  <h3 className={`font-serif leading-tight text-bone ${spans[i] ? "text-3xl md:text-4xl" : "text-2xl"}`}>{p.title}</h3>
+                  <p className="mt-3 max-w-md text-sm leading-relaxed text-bone/50 transition-colors duration-500 group-hover:text-bone/75">
+                    {p.body}
+                  </p>
+                </div>
               </div>
             </Reveal>
           ))}

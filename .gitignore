@@ -13,3 +13,5 @@ out
 # forge a valid admin login cookie and skip the password entirely.
 .env
 .env.local
+.vercel
+.env*

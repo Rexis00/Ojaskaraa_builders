@@ -5,6 +5,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { ProjectNumber } from "@/components/ui/ProjectNumber";
 import { Reveal } from "@/components/ui/Reveal";
 import { PhotoSlideshow } from "@/components/ui/PhotoSlideshow";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export const metadata: Metadata = {
   title: "Construction Projects in Chitwan & Kathmandu",
@@ -27,7 +28,7 @@ export default async function ConstructionProjectsPage() {
           <GoldLabel>Case Studies</GoldLabel>
         </Reveal>
         <Reveal delay={0.1}>
-          <h1 className="mt-4 font-display text-4xl font-bold text-gold-3d sm:text-6xl md:text-7xl">Construction Projects</h1>
+          <PageTitle text="Construction Projects" size="lg" />
         </Reveal>
         <Reveal delay={0.15}>
           <p className="mt-6 max-w-xl text-base text-bone/60 sm:text-lg">

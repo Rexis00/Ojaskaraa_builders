@@ -127,7 +127,7 @@ function StepHeader({
         {icon}
       </div>
       <div>
-        <p className="text-[10px] font-semibold uppercase tracking-widest2 text-gold-400">Step {step}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-widest2 text-gold-400">Step {step}</p>
         <h3 className="font-display text-xl font-bold text-bone">{title}</h3>
         <p className="text-xs text-bone/45">{subtitle}</p>
       </div>

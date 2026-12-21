@@ -6,6 +6,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { AmbientGlow } from "@/components/ui/AmbientGlow";
 import { Reveal } from "@/components/ui/Reveal";
 import { PhotoSlideshow } from "@/components/ui/PhotoSlideshow";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 const kindTitles: Record<string, string> = { interior: "Interior Design", exterior: "Exterior Design" };
 const scopeTitles: Record<string, string> = { residential: "Residential", commercial: "Commercial" };
@@ -47,13 +48,11 @@ export default async function DesignScopePage({
       <div className="relative mx-auto max-w-4xl px-6 text-center md:px-10">
         <Reveal>
           <GoldLabel>
-            <Link href={`/design/${kind}`} className="hover:text-gold-200">{kindTitles[kind]}</Link>
+            <Link href={`/design/${kind}`} className="-my-3 inline-block py-3 hover:text-gold-200">{kindTitles[kind]}</Link>
           </GoldLabel>
         </Reveal>
         <Reveal delay={0.1}>
-          <h1 className="mt-4 font-display text-5xl font-bold text-gold-3d sm:text-6xl md:text-7xl">
-            {scopeTitles[scope]} {kindTitles[kind]}
-          </h1>
+          <PageTitle text={`${scopeTitles[scope]} ${kindTitles[kind]}`} />
         </Reveal>
       </div>
 
@@ -88,7 +87,7 @@ export default async function DesignScopePage({
                     </div>
                     <div className="p-5">
                       {d.roomType && d.roomType.toLowerCase() !== d.title.toLowerCase() && (
-                        <p className="text-[10px] uppercase tracking-widest2 text-emerald-400/80">{d.roomType}</p>
+                        <p className="text-[11px] uppercase tracking-widest2 text-emerald-400/80">{d.roomType}</p>
                       )}
                       <h3 className="mt-1 font-display text-xl text-bone transition-colors group-hover:text-gold-200">{d.title}</h3>
                     </div>

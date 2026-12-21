@@ -1,23 +1,36 @@
 import { GoldLabel } from "./GoldLabel";
-import { GoldSpark } from "./GoldSpark";
+import { SplitText } from "@/components/motion/SplitText";
 
 export function SectionHeading({
   eyebrow,
   title,
   align = "left",
   className = "",
+  index,
+  accent = "none",
+  size = "lg",
 }: {
   eyebrow?: string;
   title: string;
   align?: "left" | "center";
   className?: string;
+  index?: string;
+  accent?: string[] | "last" | "none";
+  size?: "md" | "lg";
 }) {
+  const sizes =
+    size === "lg"
+      ? "text-[2.5rem] sm:text-5xl md:text-6xl lg:text-[4.25rem]"
+      : "text-4xl sm:text-5xl";
   return (
-    <div className={`${align === "center" ? "text-center items-center" : "items-start"} flex flex-col gap-5 ${className}`}>
-      {eyebrow && <GoldLabel>{eyebrow}</GoldLabel>}
-      <h2 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold leading-[1.05] tracking-tight">
-        <GoldSpark className="text-gold-3d">{title}</GoldSpark>
-      </h2>
+    <div className={`${align === "center" ? "text-center items-center" : "items-start"} flex flex-col gap-6 ${className}`}>
+      {eyebrow && <GoldLabel index={index}>{eyebrow}</GoldLabel>}
+      <SplitText
+        as="h2"
+        text={title}
+        accent={accent}
+        className={`font-serif font-normal leading-[1.02] tracking-[-0.015em] text-bone ${sizes}`}
+      />
     </div>
   );
 }

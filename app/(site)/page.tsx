@@ -1,36 +1,34 @@
 import { prisma } from "@/lib/prisma";
 import { Hero } from "@/components/home/Hero";
+import { DisciplinesMarquee } from "@/components/home/DisciplinesMarquee";
 import { About } from "@/components/home/About";
 import { WhyChooseUs } from "@/components/home/WhyChooseUs";
-import { MediaCoverage } from "@/components/home/MediaCoverage";
-import { WhyChooseOjaskaraa } from "@/components/home/WhyChooseOjaskaraa";
-import { TestimonialsTeaser } from "@/components/home/TestimonialsTeaser";
-import { AreasServedFaq } from "@/components/home/AreasServedFaq";
+import { FeaturedProjects } from "@/components/home/FeaturedProjects";
+import { AreasServed } from "@/components/home/AreasServed";
 import { FinalCta } from "@/components/home/FinalCta";
 
+// The homepage is deliberately short: the keyword H1, a brief intro, the
+// services (internal links + keywords), three featured projects (internal
+// links to project pages), the areas-served copy and one call to action.
+// The FAQ (with its FAQPage structured data) lives on /faq; testimonials and
+// media coverage live on their own pages.
 export default async function HomePage() {
-  const [firstProject, settings, testimonials, mediaFeatures] = await Promise.all([
-    prisma.project.findFirst({
+  const [projects, settings] = await Promise.all([
+    prisma.project.findMany({
       where: { published: true },
       orderBy: { order: "asc" },
-      select: { featuredImage: true },
+      take: 3,
+      select: { id: true, title: true, slug: true, category: true, location: true, featuredImage: true },
     }),
     prisma.siteSettings.findUnique({ where: { id: "singleton" } }),
-    prisma.testimonial.findMany({
-      where: { published: true, kind: { not: "photo" } },
-      orderBy: { order: "asc" },
-    }),
-    prisma.mediaFeature.findMany({
-      where: { published: true },
-      orderBy: { order: "asc" },
-    }),
   ]);
 
-  const heroImage = firstProject?.featuredImage ?? "";
+  const heroImage = projects[0]?.featuredImage ?? "";
 
   return (
     <>
       <Hero heroImage={heroImage} heroVideoUrl={settings?.heroVideoUrl} />
+      <DisciplinesMarquee />
       <About
         title={settings?.introTitle}
         body={settings?.introBody}
@@ -38,11 +36,8 @@ export default async function HomePage() {
         projectsCompleted={200}
       />
       <WhyChooseUs />
-      <MediaCoverage features={mediaFeatures} />
-      <WhyChooseOjaskaraa />
-      <TestimonialsTeaser testimonials={testimonials} />
-      <AreasServedFaq />
-
+      <FeaturedProjects projects={projects} />
+      <AreasServed />
       <FinalCta title={settings?.finalCtaTitle ?? null} body={settings?.finalCtaBody ?? null} phone={settings?.phone} />
     </>
   );

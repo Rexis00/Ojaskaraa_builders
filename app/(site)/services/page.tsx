@@ -4,6 +4,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { Reveal } from "@/components/ui/Reveal";
 import { AmbientGlow } from "@/components/ui/AmbientGlow";
 import { ServicesFlow } from "@/components/ServicesFlow";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export const metadata: Metadata = {
   title: "Construction & Civil Engineering Services",
@@ -24,15 +25,8 @@ export default async function ServicesPage() {
       <AmbientGlow />
       <div className="relative mx-auto max-w-4xl px-6 text-center md:px-10">
         <Reveal>
-          <h1>
-            <GoldLabel
-              className="text-2xl leading-tight sm:text-3xl md:text-4xl"
-              align="start"
-              tracking="tracking-[0.21em]"
-            >
-              The Journey Towards Your Dream Home
-            </GoldLabel>
-          </h1>
+          <GoldLabel>Our Approach</GoldLabel>
+          <PageTitle text="The Journey Towards Your Dream Home" size="md" align="center" />
         </Reveal>
       </div>
 

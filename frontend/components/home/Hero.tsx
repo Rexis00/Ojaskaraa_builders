@@ -1,34 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, type Variants } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/Button";
-import { FloatingDiamonds } from "@/components/ui/FloatingDiamonds";
+import { SplitText } from "@/components/motion/SplitText";
 
-const ease = [0.22, 1, 0.36, 1] as const;
-const revealEase = [0.16, 1, 0.3, 1] as const;
-
-const reveal: Variants = {
-  hidden: { opacity: 0, y: 28 },
-  shown: { opacity: 1, y: 0 },
-};
-
-// Same entrance as `reveal`, plus a slow white-to-gold-to-white color pulse
-// for the hero headline. The array starts and ends on the same color so the
-// infinite loop has no visible seam.
-const revealWithGoldPulse: Variants = {
-  hidden: { opacity: 0, y: 28, color: "#f4efe4" },
-  shown: { opacity: 1, y: 0, color: ["#f4efe4", "#eabe3a", "#f4efe4"] },
-};
+const expo = [0.16, 1, 0.3, 1] as const;
+const curtain = [0.76, 0, 0.24, 1] as const;
+// Colour grade for the hero film: muted, slightly warm, softer contrast —
+// takes the glossy "stock render" edge off the footage.
+const GRADE = "saturate(0.55) contrast(0.95) brightness(0.82) sepia(0.12)";
 
 // Video plays at 65% speed (a 35% slowdown) for a more cinematic feel —
 // this only changes playback rate, so the source quality is untouched.
-const VIDEO_PLAYBACK_RATE = 0.65;
-const TEXT_REVEAL_DELAY_MS = 2400;
-
-function useDelay(base: number) {
-  return { duration: 1.6, delay: base, ease: revealEase };
-}
+const VIDEO_PLAYBACK_RATE = 0.5;
+// Fallback only: normally the hero plays the moment <LoadingScreen> opens
+// its curtain ("loader-done"), so the two read as one continuous sequence.
+const TEXT_REVEAL_FALLBACK_MS = 5000;
 
 export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideoUrl?: string | null }) {
   const videoSrc = heroVideoUrl || "/video/hero-bg.mp4";
@@ -46,9 +34,25 @@ export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideo
   const [skipVideo, setSkipVideo] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
+  const mediaY = useTransform(scrollYProgress, [0, 1], ["0%", "12%"]);
+  const frameY = useTransform(scrollYProgress, [0, 1], ["0%", "-8%"]);
+  const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "-20%"]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0]);
+
   useEffect(() => {
-    const t = setTimeout(() => setRevealed(true), TEXT_REVEAL_DELAY_MS);
-    return () => clearTimeout(t);
+    const play = () => setRevealed(true);
+    if ((window as unknown as { __loaderDone?: boolean }).__loaderDone) {
+      play();
+      return;
+    }
+    window.addEventListener("loader-done", play);
+    const t = setTimeout(play, TEXT_REVEAL_FALLBACK_MS);
+    return () => {
+      window.removeEventListener("loader-done", play);
+      clearTimeout(t);
+    };
   }, []);
 
   useEffect(() => {
@@ -102,142 +106,102 @@ export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideo
   }, [skipVideo]);
 
   return (
-    <section className="relative flex h-[100svh] min-h-[640px] w-full items-end overflow-hidden bg-ink-950">
-      <div className="absolute inset-0">
-        {skipVideo ? (
-          // Reduced-motion / data-saver / slow-connection path — no <video>
-          // in the DOM at all, so nothing gets requested or decoded. The
-          // poster carries the same scene as a plain background image.
-          heroImage && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={heroImage} alt="" className="h-full w-full object-cover" />
-          )
-        ) : (
-          <video
-            key={videoSrc}
-            ref={videoRef}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            poster={heroImage || undefined}
-            className="h-full w-full object-cover"
-            style={{ willChange: "transform" }}
+    <section ref={sectionRef} className="relative min-h-[100svh] w-full overflow-hidden bg-ink-950">
+      <div className="relative mx-auto grid min-h-[100svh] max-w-[1440px] grid-cols-1 items-end gap-10 px-5 pb-10 pt-28 md:gap-12 md:px-10 md:pb-12 md:pt-32 lg:grid-cols-12 lg:gap-10 lg:pb-16">
+        {/* Type */}
+        <motion.div style={{ y: contentY, opacity: contentOpacity }} className="relative z-10 lg:col-span-7 lg:pb-6">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: revealed ? 1 : 0 }}
+            transition={{ duration: 1.2, delay: 0.3 }}
           >
-            {/* Matched only below 768px — a phone/low-end device downloads a
-                file roughly a quarter the size of the desktop one instead of
-                the same 1080p asset. Falls through to the source below if a
-                given upload has no mobile variant (see the upload route). */}
-            <source src={mobileVideoSrc} type="video/mp4" media="(max-width: 768px)" />
-            <source src={videoSrc} type="video/mp4" />
-          </video>
-        )}
-      </div>
+            <h1 className="font-mono text-[11px] uppercase tracking-[0.26em] text-gold-300/90">
+              Ojaskaraa Builders
+              {/* Visually hidden keyword context for search engines and screen readers. */}
+              <span className="sr-only"> — Construction Company &amp; Civil Engineers in Chitwan &amp; Kathmandu, Nepal</span>
+            </h1>
+          </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: revealed ? 1 : 0 }}
-        transition={{ duration: 1.2, ease }}
-        className="absolute inset-0"
-      >
-        <div className="absolute inset-0 bg-gradient-to-b from-ink-950/60 via-transparent to-ink-950" />
-        <FloatingDiamonds />
-      </motion.div>
+          <p className="sr-only">We Create the Future.</p>
+          <div aria-hidden="true" className="mt-8 font-serif text-[3.4rem] font-normal leading-[0.95] tracking-[-0.03em] text-bone sm:text-7xl lg:text-[6.5rem] xl:text-[7.5rem]">
+            <SplitText text="We Create" play={revealed} delay={0.4} className="block" />
+            <SplitText text="the Future." play={revealed} delay={0.55} accent={["Future"]} className="block" />
+          </div>
 
-      <motion.svg
-        initial={{ opacity: 0 }}
-        animate={{ opacity: revealed ? 0.4 : 0 }}
-        transition={{ duration: 1, ease }}
-        className="pointer-events-none absolute right-8 top-28 hidden md:block"
-        width="140"
-        height="140"
-        viewBox="0 0 140 140"
-      >
-        <rect x="30" y="30" width="80" height="80" transform="rotate(45 70 70)" fill="none" stroke="#eabe3a" strokeWidth="0.75" />
-      </motion.svg>
-
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-20 md:px-10 md:pb-28">
-        <motion.div
-          variants={reveal}
-          initial="hidden"
-          animate={revealed ? "shown" : "hidden"}
-          transition={useDelay(0)}
-          className="flex items-center gap-3"
-        >
-          <motion.span
-            initial={{ width: 0 }}
-            animate={{ width: revealed ? 32 : 0 }}
-            transition={{ duration: 1.4, delay: 0.35, ease: revealEase }}
-            className="h-px bg-gold-400"
-          />
-          <h1 className="text-xs uppercase tracking-widest2 text-gold-300 font-sans">
-            Ojaskaraa Builders
-            {/* Visually hidden (not display:none — screen readers still read
-                it), so the styled "Ojaskaraa Builders" label above stays
-                exactly as designed while the page's one real <h1> also
-                carries the keyword-rich context search engines look for
-                there. This is the same technique as an icon button's
-                sr-only label — additive context, not hidden keyword
-                stuffing, since nothing here is invisible to the assistive
-                tech it's written for. */}
-            <span className="sr-only"> — Construction Company &amp; Civil Engineers in Chitwan &amp; Kathmandu, Nepal</span>
-          </h1>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={revealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+            transition={{ duration: 1.2, delay: 1.1, ease: expo }}
+            className="mt-10 flex max-w-md flex-col gap-8"
+          >
+            <p className="text-base leading-relaxed text-bone/55">
+              Architecture, engineering, construction and interiors — carried by one team from the first drawing to the
+              day you get the keys.
+            </p>
+            <div className="flex flex-wrap items-center gap-6">
+              <Button href="/contact" variant="solid">
+                Get Free Consultation
+              </Button>
+              <Button href="/projects" variant="text">
+                View Projects
+              </Button>
+            </div>
+          </motion.div>
         </motion.div>
 
-        <div className="relative mt-6 overflow-hidden">
+        {/* Framed, graded film */}
+        <motion.div style={{ y: frameY }} className="relative lg:col-span-5">
           <motion.div
-            variants={revealWithGoldPulse}
-            initial="hidden"
-            animate={revealed ? "shown" : "hidden"}
-            transition={{
-              ...useDelay(0.25),
-              color: { duration: 3.5, delay: 0.25 + 1.6, repeat: Infinity, ease: "easeInOut" },
-            }}
-            className="font-display text-[2.75rem] font-light leading-[1.02] sm:text-6xl md:text-7xl lg:text-8xl xl:text-[6.5rem]"
+            className="relative aspect-[4/3] w-full overflow-hidden bg-ink-900 sm:aspect-[4/5] lg:aspect-[3/4]"
+            initial={{ clipPath: "inset(100% 0% 0% 0%)" }}
+            animate={{ clipPath: revealed ? "inset(0% 0% 0% 0%)" : "inset(100% 0% 0% 0%)" }}
+            transition={{ duration: 1.6, delay: 0.2, ease: curtain }}
           >
-            We Create
+            <motion.div className="absolute -inset-y-[8%] inset-x-0" style={{ y: mediaY }}>
+              <motion.div
+                className="h-full w-full"
+                initial={{ scale: 1.2 }}
+                animate={{ scale: revealed ? 1.04 : 1.2 }}
+                transition={{ duration: 2.4, delay: 0.2, ease: expo }}
+              >
+            {skipVideo ? (
+              heroImage && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={heroImage} alt="" className="h-full w-full object-cover" style={{ filter: GRADE }} />
+              )
+            ) : (
+              <video
+                key={videoSrc}
+                ref={videoRef}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                className="h-full w-full object-cover object-[40%_50%]"
+                style={{ filter: GRADE }}
+              >
+                <source src={mobileVideoSrc} type="video/mp4" media="(max-width: 768px)" />
+                <source src={videoSrc} type="video/mp4" />
+              </video>
+            )}
+              </motion.div>
+            </motion.div>
+            {/* Grade: lifted blacks, warm cast, soft fall-off to the base */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/70 via-transparent to-ink-950/20" />
+            <div className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: "linear-gradient(160deg, rgba(234,190,58,0.18), rgba(18,11,29,0.4))" }} />
           </motion.div>
-        </div>
-        <div className="relative overflow-hidden">
           <motion.div
-            variants={revealWithGoldPulse}
-            initial="hidden"
-            animate={revealed ? "shown" : "hidden"}
-            transition={{
-              ...useDelay(0.5),
-              color: { duration: 3.5, delay: 0.5 + 1.6, repeat: Infinity, ease: "easeInOut" },
-            }}
-            className="font-display text-[2.75rem] font-light leading-[1.02] sm:text-6xl md:text-7xl lg:text-8xl xl:text-[6.5rem]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: revealed ? 1 : 0 }}
+            transition={{ duration: 1, delay: 1.4 }}
+            className="mt-4 flex justify-between font-mono text-[11px] uppercase tracking-[0.2em] text-bone/40"
           >
-            the Future.
+            <span>Bharatpur · Kathmandu</span>
+            <span>Since 2013</span>
           </motion.div>
-        </div>
-
-        <motion.div
-          variants={reveal}
-          initial="hidden"
-          animate={revealed ? "shown" : "hidden"}
-          transition={useDelay(0.85)}
-          className="mt-10 flex flex-wrap gap-4"
-        >
-          <Button href="/contact" variant="solid">
-            Get Free Consultation
-          </Button>
         </motion.div>
       </div>
-
-      {revealed && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1, delay: 0.6 }}
-          className="absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex"
-        >
-          <span className="text-[10px] uppercase tracking-widest2 text-bone/50">Scroll</span>
-          <span className="h-10 w-px bg-gradient-to-b from-gold-400 to-transparent" />
-        </motion.div>
-      )}
     </section>
   );
 }

@@ -4,17 +4,28 @@
 
 :root {
   color-scheme: dark;
+  /* Lets <details> (FAQ) animate open/closed to its natural height. */
+  interpolate-size: allow-keywords;
 }
 
+/* clip (not hidden): hides sideways overflow without turning html/body into
+   scroll containers, which would stop position: sticky (the pinned project
+   gallery, sticky labels) from working. */
 html {
-  scroll-behavior: smooth;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
+
+/* Native smooth scrolling only where Lenis isn't running (reduced motion /
+   before hydration) — the two fight each other otherwise. */
+html:not(.lenis) {
+  scroll-behavior: smooth;
+}
+
 
 body {
   background-color: #120b1d;
   color: #f4efe4;
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
 }
 
@@ -108,14 +119,48 @@ input[type="number"] {
   background-image: linear-gradient(90deg, transparent, #eabe3a, transparent);
 }
 
+/* Very faint static paper grain, so large dark areas read as a material
+   rather than flat digital black. */
 .grain-overlay {
   position: fixed;
   inset: 0;
   z-index: 60;
   pointer-events: none;
-  opacity: 0.05;
+  opacity: 0.045;
   mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.95 0 0 0 0 0.85 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+
+
+
+/* Brushed gold for type: a soft metallic gradient, static. */
+.text-gold-foil {
+  background-image: linear-gradient(
+    160deg,
+    #f6e2a4 0%,
+    #e2bd5c 45%,
+    #b88a2a 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+}
+
+
+
+
+
+/* FAQ: <details> slides open to its natural height where the browser
+   supports it, and simply snaps open elsewhere. */
+details.faq::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition: block-size 0.6s cubic-bezier(0.16, 1, 0.3, 1), content-visibility 0.6s allow-discrete;
+}
+details.faq[open]::details-content {
+  block-size: auto;
 }
 
 .diamond-field {
@@ -174,4 +219,10 @@ input[type="number"] {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Testimonial auto-advance timer bar. */
+@keyframes progress-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }

@@ -1,17 +1,33 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Bodoni_Moda, IBM_Plex_Mono, Manrope, Poppins } from "next/font/google";
 import "../globals.css";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
-import { DriftingDiamonds } from "@/components/DriftingDiamonds";
+import { Providers } from "@/components/motion/Providers";
 import { prisma } from "@/lib/prisma";
 
-const sans = Inter({
+// Typography: a high-contrast Bodoni for headlines (the editorial voice),
+// Manrope for reading text, and IBM Plex Mono for the small technical
+// annotations that echo an architect's drawing sheet. Poppins stays only
+// for the existing gold wordmark lettering.
+const serif = Bodoni_Moda({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-serif",
+});
+
+const sans = Manrope({
+  subsets: ["latin"],
   variable: "--font-sans",
+});
+
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-mono",
 });
 
 const brand = Poppins({
@@ -226,13 +242,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const jsonLd = buildLocalBusinessJsonLd(settings);
 
   return (
-    <html lang="en" className={`${sans.variable} ${brand.variable}`} data-scroll-behavior="smooth">
+    <html lang="en" className={`${serif.variable} ${sans.variable} ${mono.variable} ${brand.variable}`} data-scroll-behavior="smooth">
       <body className="font-sans bg-ink-950 text-bone antialiased">
         {jsonLd && (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         )}
-        <div className="grain-overlay" />
-        <DriftingDiamonds />
+        <Providers>
+        <div className="grain-overlay" aria-hidden="true" />
         <LoadingScreen />
         <Navigation phone={settings?.phone} />
         <main>{children}</main>
@@ -250,6 +266,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           whatsappUrl={settings?.whatsappUrl}
         />
         <FloatingWhatsApp phone={settings?.phone} />
+        </Providers>
       </body>
     </html>
   );

@@ -4,6 +4,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { Reveal } from "@/components/ui/Reveal";
 import { ContactForm } from "@/components/ContactForm";
 import { SocialIconRow } from "@/components/SocialIcons";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export const metadata: Metadata = {
   title: "Contact Us — Bharatpur & Kathmandu Offices",
@@ -22,7 +23,7 @@ export default async function ContactPage() {
           <GoldLabel>Begin a Project</GoldLabel>
         </Reveal>
         <Reveal delay={0.1}>
-          <h1 className="mt-4 font-display text-5xl font-bold text-gold-3d sm:text-6xl md:text-7xl">Contact</h1>
+          <PageTitle text="Contact" size="lg" />
         </Reveal>
 
         <div className="mt-20 grid grid-cols-1 gap-16 md:grid-cols-2">

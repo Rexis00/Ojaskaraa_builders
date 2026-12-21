@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, animate } from "framer-motion";
 import { LionMark } from "./LionMark";
 
-const ease = [0.22, 1, 0.36, 1] as const;
-const DIAMOND_PERIMETER = 4 * 160; // perimeter of the 160x160 rect path (rotate() doesn't change path length)
+const curtain = [0.76, 0, 0.24, 1] as const;
 
-const MIN_VISIBLE_MS = 1500;
+const MIN_VISIBLE_MS = 1300;
 // On the home page, the hero background video needs to actually be ready to
 // play before this lifts — otherwise its poster image (an unrelated project
 // photo) is left showing underneath for however long the video takes to
@@ -16,10 +15,16 @@ const MIN_VISIBLE_MS = 1500;
 // whole site hostage.
 const MAX_WAIT_FOR_VIDEO_MS = 4000;
 
+/**
+ * Opening sequence: the lion mark fades in over a thin rule that fills, then
+ * the whole screen lifts away. Fires "loader-done" so the hero can time its
+ * own entrance to that moment.
+ */
 export function LoadingScreen() {
   const pathname = usePathname();
   const initialPathname = useRef(pathname);
   const [visible, setVisible] = useState(true);
+  const [count, setCount] = useState(0);
 
   useEffect(() => {
     const isHome = initialPathname.current === "/";
@@ -27,10 +32,18 @@ export function LoadingScreen() {
     let videoReady = !isHome;
     let resolved = false;
 
+    const counter = animate(0, 100, {
+      duration: MIN_VISIBLE_MS / 1000,
+      ease: [0.65, 0, 0.35, 1],
+      onUpdate: (v) => setCount(Math.round(v)),
+    });
+
     function tryHide() {
       if (!resolved && minTimeElapsed && videoReady) {
         resolved = true;
         setVisible(false);
+        window.dispatchEvent(new Event("loader-done"));
+        (window as unknown as { __loaderDone?: boolean }).__loaderDone = true;
       }
     }
 
@@ -53,6 +66,7 @@ export function LoadingScreen() {
     if (isHome) window.addEventListener("hero-video-ready", onVideoReady);
 
     return () => {
+      counter.stop();
       clearTimeout(minTimer);
       if (maxTimer) clearTimeout(maxTimer);
       if (isHome) window.removeEventListener("hero-video-ready", onVideoReady);
@@ -63,63 +77,22 @@ export function LoadingScreen() {
     <AnimatePresence>
       {visible && (
         <motion.div
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.7, ease }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-950"
+          key="loader"
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-ink-950"
+          exit={{ y: "-100%" }}
+          transition={{ duration: 1, ease: curtain }}
         >
           <motion.div
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.7 }}
-            animate={{ opacity: 0.45, scale: 1 }}
-            transition={{ duration: 1.2, ease }}
-            className="absolute h-[300px] w-[300px] rounded-full blur-[60px]"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(234,190,58,0.5) 0%, rgba(79,41,128,0.35) 45%, transparent 72%)",
-            }}
-          />
-
-          <motion.div
-            initial={{ scale: 0.4, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 220, damping: 18 }}
-            className="relative flex items-center justify-center"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col items-center"
           >
-            <svg width="260" height="260" viewBox="0 0 260 260" className="absolute">
-              <motion.rect
-                x="50"
-                y="50"
-                width="160"
-                height="160"
-                transform="rotate(45 130 130)"
-                fill="none"
-                stroke="#eabe3a"
-                strokeWidth="1"
-                strokeDasharray={DIAMOND_PERIMETER}
-                initial={{ strokeDashoffset: DIAMOND_PERIMETER }}
-                animate={{ strokeDashoffset: 0 }}
-                transition={{ duration: 1.1, ease, delay: 0.15 }}
-              />
-              <motion.g
-                animate={{ rotate: 360 }}
-                style={{ transformOrigin: "130px 130px" }}
-                transition={{ duration: 14, ease: "linear", repeat: Infinity }}
-              >
-                <rect
-                  x="50"
-                  y="50"
-                  width="160"
-                  height="160"
-                  transform="rotate(45 130 130)"
-                  fill="none"
-                  stroke="#eabe3a"
-                  strokeWidth="0.5"
-                  opacity="0.4"
-                />
-              </motion.g>
-            </svg>
-            <LionMark size={168} />
+            <LionMark size={96} />
+            <div className="mt-10 h-px w-32 bg-bone/10">
+              <div className="h-full origin-left bg-gold-300/80" style={{ transform: `scaleX(${count / 100})` }} />
+            </div>
           </motion.div>
         </motion.div>
       )}

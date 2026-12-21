@@ -6,6 +6,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { DiamondDivider } from "@/components/ui/DiamondDivider";
 import { ImageGallery } from "@/components/ImageGallery";
 import { Reveal } from "@/components/ui/Reveal";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -52,7 +53,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     <div className="bg-ink-950 pt-32 pb-28">
       <div className="mx-auto max-w-5xl px-6 md:px-10">
         <Reveal>
-          <h1 className="font-display text-4xl text-gold-3d sm:text-5xl md:text-6xl">{project.title}</h1>
+          <PageTitle text={project.title} size="md" className="mt-0" />
         </Reveal>
         <Reveal delay={0.1}>
           <GoldLabel className="mt-4 text-xs">{project.categoryLabel || "[FILL: Category]"}</GoldLabel>
@@ -81,7 +82,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
                 <Link
                   key={r.id}
                   href={`/construction-projects/${r.slug}`}
-                  className="text-sm text-bone/60 hover:text-gold-200 border-b border-gold-700/30 pb-1 transition-colors"
+                  className="border-b border-gold-700/30 pb-1.5 pt-3 text-sm text-bone/60 transition-colors hover:text-gold-200"
                 >
                   {r.title}
                 </Link>

@@ -5,6 +5,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { Reveal } from "@/components/ui/Reveal";
 import { TestimonialCard } from "@/components/TestimonialCard";
 import { GoogleRatingBadge } from "@/components/ui/GoogleRatingBadge";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export const metadata: Metadata = {
   title: "Client Testimonials",
@@ -29,7 +30,7 @@ export default async function TestimonialsPage() {
           <GoldLabel>In Their Words</GoldLabel>
         </Reveal>
         <Reveal delay={0.1}>
-          <h1 className="mt-4 font-display text-4xl font-bold text-gold-3d sm:text-6xl md:text-7xl">Testimonials</h1>
+          <PageTitle text="Testimonials" size="lg" />
         </Reveal>
 
         <Reveal delay={0.15} className="mt-8">

@@ -6,6 +6,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { AmbientGlow } from "@/components/ui/AmbientGlow";
 import { Reveal } from "@/components/ui/Reveal";
 import { PhotoSlideshow } from "@/components/ui/PhotoSlideshow";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 const titles: Record<string, string> = {
   interior: "Interior Design",
@@ -46,7 +47,7 @@ export default async function DesignKindPage({ params }: { params: Promise<{ kin
           <GoldLabel>Our Design</GoldLabel>
         </Reveal>
         <Reveal delay={0.1}>
-          <h1 className="mt-4 font-display text-5xl font-bold text-gold-3d sm:text-6xl md:text-7xl">{titles[kind]}</h1>
+          <PageTitle text={titles[kind]} size="lg" />
         </Reveal>
       </div>
 
@@ -89,7 +90,7 @@ export default async function DesignKindPage({ params }: { params: Promise<{ kin
                         </div>
                         <div className="p-4">
                           {d.roomType && d.roomType.toLowerCase() !== d.title.toLowerCase() && (
-                            <p className="text-[10px] uppercase tracking-widest2 text-emerald-400/80">{d.roomType}</p>
+                            <p className="text-[11px] uppercase tracking-widest2 text-emerald-400/80">{d.roomType}</p>
                           )}
                           <h3 className="mt-1 font-display text-lg text-bone transition-colors group-hover:text-gold-200">{d.title}</h3>
                         </div>

@@ -4,6 +4,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { Reveal } from "@/components/ui/Reveal";
 import { AmbientGlow } from "@/components/ui/AmbientGlow";
 import { CostEstimatorTool } from "@/components/CostEstimatorTool";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export const metadata: Metadata = {
   title: "House Construction Cost Estimator Nepal",
@@ -46,7 +47,7 @@ export default async function CostEstimatorPage() {
           <GoldLabel>Plan Your Budget</GoldLabel>
         </Reveal>
         <Reveal delay={0.1}>
-          <h1 className="mt-4 font-display text-5xl font-bold text-gold-3d sm:text-6xl md:text-7xl">Cost Estimator</h1>
+          <PageTitle text="Cost Estimator" size="lg" />
         </Reveal>
         <Reveal delay={0.15}>
           <p className="mx-auto mt-8 max-w-xl text-base text-bone/60 sm:text-lg">

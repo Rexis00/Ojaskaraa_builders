@@ -102,7 +102,7 @@ export default async function SocialPage() {
                       {handle && <p className="truncate text-[11px] text-bone/45">{handle}</p>}
                     </div>
                     <span
-                      className={`shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide shadow-lg ${badgeClass}`}
+                      className={`shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide shadow-lg ${badgeClass}`}
                     >
                       {meta && <SocialIcon platform={meta.icon} size={12} />}
                       {p.platform === "TIKTOK" ? "TikTok" : p.platform.charAt(0) + p.platform.slice(1).toLowerCase()}

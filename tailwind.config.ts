@@ -41,8 +41,10 @@ const config: Config = {
         bone: "#f4efe4",
       },
       fontFamily: {
-        display: ["var(--font-brand)", "sans-serif"],
-        sans: ["var(--font-sans)", "sans-serif"],
+        display: ["var(--font-serif)", "Georgia", "serif"],
+        serif: ["var(--font-serif)", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
         brand: ["var(--font-brand)", "sans-serif"],
       },
       backgroundImage: {
@@ -54,6 +56,26 @@ const config: Config = {
       },
       transitionTimingFunction: {
         luxe: "cubic-bezier(0.22, 1, 0.36, 1)",
+        expo: "cubic-bezier(0.16, 1, 0.3, 1)",
+        curtain: "cubic-bezier(0.76, 0, 0.24, 1)",
+      },
+      keyframes: {
+        "spin-slow": { to: { transform: "rotate(360deg)" } },
+        "float-y": { "0%,100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-10px)" } },
+        "scroll-cue": {
+          "0%": { transform: "scaleY(0)", transformOrigin: "top" },
+          "45%": { transform: "scaleY(1)", transformOrigin: "top" },
+          "55%": { transform: "scaleY(1)", transformOrigin: "bottom" },
+          "100%": { transform: "scaleY(0)", transformOrigin: "bottom" },
+        },
+        "progress-fill": { from: { transform: "scaleX(0)" }, to: { transform: "scaleX(1)" } },
+        marquee: { from: { transform: "translateX(0)" }, to: { transform: "translateX(-50%)" } },
+      },
+      animation: {
+        "spin-slow": "spin-slow 22s linear infinite",
+        "float-y": "float-y 6s ease-in-out infinite",
+        "scroll-cue": "scroll-cue 2.4s cubic-bezier(0.76,0,0.24,1) infinite",
+        marquee: "marquee 70s linear infinite",
       },
     },
   },

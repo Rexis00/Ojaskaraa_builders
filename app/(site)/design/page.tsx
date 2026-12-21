@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { GoldLabel } from "@/components/ui/GoldLabel";
 import { AmbientGlow } from "@/components/ui/AmbientGlow";
 import { Reveal } from "@/components/ui/Reveal";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 export const metadata: Metadata = {
   title: "Interior & Exterior Design in Nepal",
@@ -42,7 +43,7 @@ export default async function DesignOverviewPage() {
           <GoldLabel>Design That Inspires</GoldLabel>
         </Reveal>
         <Reveal delay={0.1}>
-          <h1 className="mt-4 font-display text-5xl font-bold text-gold-3d sm:text-6xl md:text-7xl">Our Design</h1>
+          <PageTitle text="Our Design" size="lg" />
         </Reveal>
         <Reveal delay={0.15}>
           <p className="mx-auto mt-8 max-w-xl text-base text-bone/60 sm:text-lg">

@@ -6,6 +6,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { DiamondDivider } from "@/components/ui/DiamondDivider";
 import { ImageGallery } from "@/components/ImageGallery";
 import { Reveal } from "@/components/ui/Reveal";
+import { PageTitle } from "@/components/ui/PageTitle";
 
 const kindTitles: Record<string, string> = { interior: "Interior Design", exterior: "Exterior Design" };
 const scopeTitles: Record<string, string> = { residential: "Residential", commercial: "Commercial" };
@@ -67,7 +68,7 @@ export default async function DesignDetailPage({
           </GoldLabel>
         </Reveal>
         <Reveal delay={0.1}>
-          <h1 className="mt-4 font-display text-4xl text-gold-3d sm:text-5xl md:text-6xl">{design.title}</h1>
+          <PageTitle text={design.title} size="md" />
         </Reveal>
         <Reveal delay={0.15}>
           <DiamondDivider align="start" className="my-10 max-w-xs" />
@@ -91,7 +92,7 @@ export default async function DesignDetailPage({
                 <Link
                   key={r.id}
                   href={`/design/${kind}/${scope}/${r.slug}`}
-                  className="text-sm text-bone/60 hover:text-gold-200 border-b border-gold-700/30 pb-1 transition-colors"
+                  className="border-b border-gold-700/30 pb-1.5 pt-3 text-sm text-bone/60 transition-colors hover:text-gold-200"
                 >
                   {r.title}
                 </Link>

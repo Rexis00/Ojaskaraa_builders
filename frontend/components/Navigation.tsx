@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, useScroll, useMotionValueEvent } from "framer-motion";
+import { motion, useScroll, useMotionValueEvent, AnimatePresence } from "framer-motion";
 import { LionMark } from "./LionMark";
 import { GoldWordmark } from "./ui/GoldWordmark";
 
@@ -96,7 +96,7 @@ export function Navigation({
       className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4"
     >
       <div className="mx-auto max-w-7xl">
-        <div className="flex items-center justify-between gap-2 rounded-full border border-gold-500/30 bg-ink-950 px-2 py-2 shadow-[0_10px_40px_rgba(0,0,0,0.55)] sm:gap-4 sm:px-3">
+        <div className="flex items-center justify-between gap-2 rounded-full border border-gold-500/25 bg-ink-950/55 px-2 py-2 shadow-[0_10px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(253,243,208,0.06)] backdrop-blur-xl backdrop-saturate-150 sm:gap-4 sm:px-3">
           <Link href="/" className="flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-2 sm:pr-3" onClick={() => setMobileOpen(false)}>
             <LionMark size={38} />
             <GoldWordmark className="hidden h-8 w-auto sm:block" fontSize={40} />
@@ -104,7 +104,7 @@ export function Navigation({
 
           <nav
             ref={navRef}
-            className="no-scrollbar hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-full bg-ink-800/60 p-1.5 lg:flex"
+            className="no-scrollbar hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-full bg-ink-800/40 p-1.5 lg:flex"
           >
             <NavPill href="/" label="Home" active={isActive("/")} />
             <NavPill href="/projects" label="Projects" active={isActive("/projects")} />
@@ -140,53 +140,17 @@ export function Navigation({
           )}
 
           <button
-            className="flex shrink-0 flex-col items-center justify-center gap-1.5 rounded-full bg-ink-800/70 px-3.5 py-3 text-bone lg:hidden"
+            className="relative z-[70] flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-1.5 rounded-full bg-ink-800/70 text-bone lg:hidden"
             aria-label="Toggle menu"
+            aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
           >
-            <span className="block h-px w-5 bg-gold-300" />
-            <span className="block h-px w-5 bg-gold-300" />
-            <span className="block h-px w-3.5 self-end bg-gold-300" />
+            <span className={`block h-px w-5 bg-gold-300 transition-transform duration-500 ease-expo ${mobileOpen ? "translate-y-[3.5px] rotate-45" : ""}`} />
+            <span className={`block h-px bg-gold-300 transition-all duration-500 ease-expo ${mobileOpen ? "w-5 -translate-y-[3.5px] -rotate-45" : "w-3.5 self-end mr-[11px]"}`} />
           </button>
         </div>
 
-        {mobileOpen && (
-          <div className="mt-2 max-h-[75vh] overflow-y-auto rounded-3xl border border-gold-500/20 bg-ink-950 px-6 py-6 shadow-[0_10px_40px_rgba(0,0,0,0.55)] lg:hidden">
-            <div className="flex flex-col gap-6 font-sans text-sm uppercase tracking-widest2">
-              <Link href="/" onClick={() => setMobileOpen(false)} className="text-bone/90">
-                Home
-              </Link>
-              <Link href="/projects" onClick={() => setMobileOpen(false)} className="text-bone/90">
-                Projects
-              </Link>
-
-              <MobileGroup title="Design">
-                {designLinks.map((d) => (
-                  <Link
-                    key={d.label}
-                    href={d.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="text-bone/80 normal-case block py-1"
-                  >
-                    {d.label}
-                  </Link>
-                ))}
-              </MobileGroup>
-
-              <div className="gold-hairline" />
-              {simpleLinks.map((l) => (
-                <Link key={l.href} href={l.href} onClick={() => setMobileOpen(false)} className="text-bone/90">
-                  {l.label}
-                </Link>
-              ))}
-              {phone && (
-                <a href={`tel:+977${phone.replace(/\D/g, "")}`} className="flex items-center gap-2 text-gold-200 normal-case">
-                  <PhoneGlyph /> +977 {phone}
-                </a>
-              )}
-            </div>
-          </div>
-        )}
+        <MobileMenu open={mobileOpen} onClose={() => setMobileOpen(false)} phone={phone} isActive={isActive} />
       </div>
     </motion.header>
   );
@@ -196,12 +160,92 @@ function NavPill({ href, label, active }: { href: string; label: string; active:
   return (
     <Link
       href={href}
-      className={`whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition-colors duration-300 ${
-        active ? "bg-gold-metal text-ink-950" : "text-bone/80 hover:text-gold-200"
+      className={`group relative whitespace-nowrap rounded-full px-4 py-2.5 text-[13px] font-semibold tracking-wide transition-colors duration-300 ${
+        active ? "text-ink-950" : "text-bone/80 hover:text-gold-200"
       }`}
     >
-      {label}
+      {active && (
+        <motion.span
+          layoutId="nav-active-pill"
+          className="absolute inset-0 rounded-full bg-gold-metal shadow-[0_4px_20px_-4px_rgba(234,190,58,0.6)]"
+          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+        />
+      )}
+      {!active && (
+        <span className="absolute inset-x-4 bottom-1.5 h-px origin-left scale-x-0 bg-gold-300/70 transition-transform duration-500 ease-expo group-hover:scale-x-100" />
+      )}
+      <span className="relative">{label}</span>
     </Link>
+  );
+}
+
+const mobileLinks = [
+  { label: "Home", href: "/" },
+  { label: "Projects", href: "/projects" },
+  ...designLinks,
+  ...simpleLinks,
+];
+
+function MobileMenu({
+  open,
+  onClose,
+  phone,
+  isActive,
+}: {
+  open: boolean;
+  onClose: () => void;
+  phone?: string | null;
+  isActive: (href: string) => boolean;
+}) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="mobile-menu"
+          data-lenis-prevent
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed inset-0 z-[45] overflow-y-auto bg-ink-950 lg:hidden"
+        >
+          <div className="relative flex min-h-full flex-col justify-between px-7 pb-10 pt-28">
+            <nav className="flex flex-col">
+              {mobileLinks.map((l, i) => (
+                <motion.div
+                  key={l.href}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.6, delay: 0.08 + i * 0.03, ease: [0.16, 1, 0.3, 1] }}
+                  className="border-b border-bone/10"
+                >
+                  <Link href={l.href} onClick={onClose} className="flex items-baseline gap-4 py-3.5">
+                    <span className={`font-serif text-2xl ${isActive(l.href) ? "text-gold-200" : "text-bone"}`}>{l.label}</span>
+                  </Link>
+                </motion.div>
+              ))}
+            </nav>
+            {phone && (
+              <motion.a
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.7 }}
+                href={`tel:+977${phone.replace(/\D/g, "")}`}
+                className="mt-10 flex items-center gap-3 font-mono text-xs uppercase tracking-[0.25em] text-gold-200"
+              >
+                <PhoneGlyph /> +977 {phone}
+              </motion.a>
+            )}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
   );
 }
 
@@ -244,7 +288,7 @@ function MegaMenuTrigger({
         aria-expanded={open}
         className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition-colors duration-300 ${
           active
-            ? "bg-gold-metal text-ink-950"
+            ? "bg-gold-metal text-ink-950 shadow-[0_4px_20px_-4px_rgba(234,190,58,0.6)]"
             : open
               ? "bg-ink-700 text-gold-200"
               : "text-bone/80 hover:text-gold-200"
@@ -290,14 +334,5 @@ function MenuTextLink({
     >
       {children}
     </Link>
-  );
-}
-
-function MobileGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-gold-300 text-[10px] mb-2">{title}</p>
-      {children}
-    </div>
   );
 }

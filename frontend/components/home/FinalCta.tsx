@@ -1,9 +1,7 @@
-import Image from "next/image";
-import { Reveal } from "@/components/ui/Reveal";
 import { GoldLabel } from "@/components/ui/GoldLabel";
 import { Button } from "@/components/ui/Button";
-import { FloatingDiamonds } from "@/components/ui/FloatingDiamonds";
-import { DiamondDivider } from "@/components/ui/DiamondDivider";
+import { SplitText } from "@/components/motion/SplitText";
+import { Reveal } from "@/components/ui/Reveal";
 
 export function FinalCta({
   title,
@@ -15,35 +13,22 @@ export function FinalCta({
   phone?: string | null;
 }) {
   return (
-    <section className="relative flex min-h-[70vh] items-center overflow-hidden bg-ink-950 py-28">
-      <Image
-        src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1800&q=80"
-        alt=""
-        fill
-        sizes="100vw"
-        className="object-cover opacity-40"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/80 to-purple-950/60" />
-      <FloatingDiamonds />
-
-      <div className="relative z-10 mx-auto max-w-3xl px-6 text-center md:px-10">
+    <section className="border-t border-bone/10 bg-ink-950 py-20 md:py-36">
+      <div className="mx-auto max-w-[1200px] px-5 text-center md:px-10">
         <Reveal>
           <GoldLabel>Get In Touch</GoldLabel>
         </Reveal>
-        <Reveal delay={0.1}>
-          <h2 className="mt-6 font-display text-4xl font-semibold text-gold-3d sm:text-5xl md:text-6xl">
-            {title || "Begin Your Legacy"}
-          </h2>
-        </Reveal>
+        <SplitText
+          as="h2"
+          text={title || "Begin Your Legacy"}
+          className="mx-auto mt-6 block max-w-3xl font-serif text-4xl font-normal leading-[1.05] tracking-[-0.015em] text-bone sm:text-5xl md:text-6xl"
+        />
         <Reveal delay={0.15}>
-          <DiamondDivider className="my-6 mx-auto max-w-xs" />
-        </Reveal>
-        <Reveal delay={0.2}>
-          <p className="mt-2 text-base text-bone/60 sm:text-lg">
-            {body || "[FILL: Final CTA copy]"}
+          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-bone/55">
+            {body || "Tell us about your land, requirements and budget. Our team will help you take the first step."}
           </p>
         </Reveal>
-        <Reveal delay={0.3} className="mt-10 flex flex-wrap justify-center gap-4">
+        <Reveal delay={0.25} className="mt-10 flex flex-wrap items-center justify-center gap-4">
           <Button href="/contact" variant="solid">
             Start a Conversation
           </Button>

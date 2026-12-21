@@ -1,16 +1,6 @@
-import { Reveal } from "@/components/ui/Reveal";
-import { GoldLabel } from "@/components/ui/GoldLabel";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 
-const areas = [
-  { name: "Bharatpur", note: "Main office" },
-  { name: "Chitwan District", note: "Shardanagar, Shivaghat, Patihani, Baseni, Lankhu" },
-  { name: "Kathmandu", note: "Branch office, Teku" },
-  { name: "Kaski", note: "Lekhnath" },
-  { name: "Nawalpur", note: "Devchuli" },
-  { name: "Rupandehi", note: "Butwal" },
-];
-
-const faqs = [
+export const faqs = [
   {
     q: "What areas does Ojaskaraa Builders serve?",
     a: "We're based in Bharatpur, Chitwan with a branch office in Teku, Kathmandu, and we take on construction and civil engineering projects across both cities and the wider Chitwan and Kathmandu districts. We've also completed projects in Kaski, Nawalpur and Rupandehi, so if you're building outside our two office towns, it's still worth reaching out.",
@@ -45,12 +35,11 @@ const faqs = [
   },
 ];
 
-// Areas-served + FAQ content for search engines and genuinely curious
-// visitors — the homepage previously had almost no real body text for
-// Google to match against searches like "house construction cost in Nepal"
-// or "civil engineer Chitwan". FAQPage JSON-LD mirrors the same Q&A so it's
-// eligible for a rich result, not just crawlable text.
-export function AreasServedFaq() {
+/**
+ * The FAQ list plus its FAQPage structured data, so the questions are both
+ * readable and eligible for a rich result. Lives on /faq.
+ */
+export function FaqList() {
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -62,52 +51,20 @@ export function AreasServedFaq() {
   };
 
   return (
-    <section className="relative overflow-hidden bg-ink-950 py-20 md:py-28">
+    <div className="border-t border-bone/10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
-      <div className="relative mx-auto max-w-5xl px-6 md:px-10">
-        <Reveal className="text-center">
-          <GoldLabel>Where We Build</GoldLabel>
-          <h2 className="mt-4 font-display text-3xl font-light leading-tight text-gold-3d sm:text-4xl">
-            Areas We Serve
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-bone/60">
-            Ojaskaraa Builders is based in Bharatpur, Chitwan with a branch office in Teku, Kathmandu, taking on
-            construction, civil engineering and design projects across both cities and beyond.
-          </p>
-        </Reveal>
-
-        <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {areas.map((area, i) => (
-            <Reveal key={area.name} delay={i * 0.05} className="border border-gold-700/20 p-4 text-center">
-              <p className="font-display text-sm text-bone sm:text-base">{area.name}</p>
-              <p className="mt-1 text-[11px] text-bone/45">{area.note}</p>
-            </Reveal>
-          ))}
-        </div>
-
-        <Reveal className="mt-20 text-center" delay={0.1}>
-          <GoldLabel>Questions</GoldLabel>
-          <h2 className="mt-4 font-display text-3xl font-light leading-tight text-gold-3d sm:text-4xl">
-            Frequently Asked Questions
-          </h2>
-        </Reveal>
-
-        <div className="mt-10 space-y-4">
-          {faqs.map((faq, i) => (
-            <Reveal key={faq.q} delay={i * 0.05}>
-              <details className="group border border-gold-700/20 px-5 py-4 open:pb-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-sm text-bone sm:text-base">
-                  {faq.q}
-                  <span className="shrink-0 text-gold-400 transition-transform duration-300 group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-bone/60">{faq.a}</p>
-              </details>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
+      {faqs.map((faq) => (
+        <details key={faq.q} className="faq group border-b border-bone/10">
+          <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-6 text-base font-medium leading-snug text-bone/90 transition-colors duration-300 hover:text-bone md:text-lg [&::-webkit-details-marker]:hidden">
+            {faq.q}
+            <span className="relative mt-1.5 flex h-3 w-3 shrink-0 items-center justify-center transition-transform duration-500 ease-expo group-open:rotate-45">
+              <span className="absolute h-px w-3 bg-gold-300" />
+              <span className="absolute h-3 w-px bg-gold-300" />
+            </span>
+          </summary>
+          <p className="max-w-2xl pb-7 text-sm leading-relaxed text-bone/55 md:text-base">{faq.a}</p>
+        </details>
+      ))}
+    </div>
   );
 }

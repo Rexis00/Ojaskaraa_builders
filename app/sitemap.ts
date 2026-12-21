@@ -11,6 +11,7 @@ const STATIC_ROUTES: { path: string; priority: number; changeFrequency: Metadata
   { path: "/design", priority: 0.7, changeFrequency: "monthly" },
   { path: "/cost-estimator", priority: 0.6, changeFrequency: "monthly" },
   { path: "/testimonials", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/faq", priority: 0.6, changeFrequency: "monthly" },
   { path: "/team", priority: 0.5, changeFrequency: "monthly" },
   { path: "/social", priority: 0.5, changeFrequency: "weekly" },
   { path: "/contact", priority: 0.6, changeFrequency: "yearly" },
