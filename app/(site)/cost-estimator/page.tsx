@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { GoldLabel } from "@/components/ui/GoldLabel";
+import { pageMeta } from "@/lib/meta";
 import { Reveal } from "@/components/ui/Reveal";
-import { AmbientGlow } from "@/components/ui/AmbientGlow";
 import { CostEstimatorTool } from "@/components/CostEstimatorTool";
-import { PageTitle } from "@/components/ui/PageTitle";
+import { PageBody, PageIntro } from "@/components/ui/PageIntro";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "House Construction Cost Estimator Nepal",
   description:
     "Free construction cost estimator for Nepal — cement, sand, aggregate, steel and per-square-foot house building rates from Ojaskaraa Builders, civil engineers serving Chitwan and Kathmandu.",
-  alternates: { canonical: "/cost-estimator" },
-};
+  path: "/cost-estimator",
+});
 
 const DEFAULT_RATES = {
   cementPerBag: 850,
@@ -40,27 +39,15 @@ export default async function CostEstimatorPage() {
     : DEFAULT_RATES;
 
   return (
-    <div className="relative overflow-hidden bg-ink-950 pt-32 pb-28">
-      <AmbientGlow />
-      <div className="relative mx-auto max-w-4xl px-6 text-center md:px-10">
-        <Reveal>
-          <GoldLabel>Plan Your Budget</GoldLabel>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <PageTitle text="Cost Estimator" size="lg" />
-        </Reveal>
-        <Reveal delay={0.15}>
-          <p className="mx-auto mt-8 max-w-xl text-base text-bone/60 sm:text-lg">
-            Work out material quantities and a rough project budget for your build in Nepal — instantly, before you talk to us.
-          </p>
-        </Reveal>
-      </div>
-
-      <div className="relative mx-auto mt-16 max-w-6xl px-6 md:px-10">
-        <Reveal delay={0.2}>
-          <CostEstimatorTool rates={rates} />
-        </Reveal>
-      </div>
-    </div>
+    <PageBody>
+      <PageIntro
+        label="Plan Your Budget"
+        title="Cost Estimator"
+        text="Work out material quantities and a rough project budget for your build in Nepal, before you talk to us."
+      />
+      <Reveal delay={0.2} className="mt-14 md:mt-20">
+        <CostEstimatorTool rates={rates} />
+      </Reveal>
+    </PageBody>
   );
 }

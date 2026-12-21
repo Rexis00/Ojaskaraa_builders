@@ -2,6 +2,7 @@ import { GoldLabel } from "@/components/ui/GoldLabel";
 import { Button } from "@/components/ui/Button";
 import { SplitText } from "@/components/motion/SplitText";
 import { Reveal } from "@/components/ui/Reveal";
+import { telHref } from "@/lib/phone";
 
 export function FinalCta({
   title,
@@ -24,7 +25,7 @@ export function FinalCta({
           className="mx-auto mt-6 block max-w-3xl font-serif text-4xl font-normal leading-[1.05] tracking-[-0.015em] text-bone sm:text-5xl md:text-6xl"
         />
         <Reveal delay={0.15}>
-          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-bone/55">
+          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-bone/65">
             {body || "Tell us about your land, requirements and budget. Our team will help you take the first step."}
           </p>
         </Reveal>
@@ -33,8 +34,8 @@ export function FinalCta({
             Start a Conversation
           </Button>
           {phone && (
-            <Button href={`tel:${phone.replace(/\s+/g, "")}`} variant="outline">
-              Call or WhatsApp
+            <Button href={telHref(phone)} variant="outline">
+              Call Us
             </Button>
           )}
         </Reveal>

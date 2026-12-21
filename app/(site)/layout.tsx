@@ -32,7 +32,7 @@ const mono = IBM_Plex_Mono({
 
 const brand = Poppins({
   subsets: ["latin"],
-  weight: ["300", "400", "600", "700", "800", "900"],
+  weight: "300",
   variable: "--font-brand",
 });
 
@@ -46,6 +46,9 @@ const SITE_NAME = "Ojaskaraa Builders";
 const SITE_TITLE = `${SITE_NAME} | Construction & Civil Engineers`;
 const SITE_DESCRIPTION =
   "Ojaskaraa Builders is a construction company and civil engineering firm serving Bharatpur, Chitwan and Kathmandu, Nepal — house construction, structural engineering, architecture and interior design under one roof.";
+
+// Admin edits refresh the pages they touch at once; this catches everything else within the hour.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -249,9 +252,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <Providers>
         <div className="grain-overlay" aria-hidden="true" />
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-bone focus:px-6 focus:py-3 focus:text-sm focus:text-ink-950"
+        >
+          Skip to content
+        </a>
         <LoadingScreen />
         <Navigation phone={settings?.phone} />
-        <main>{children}</main>
+        <main id="content" tabIndex={-1} className="outline-none">{children}</main>
         <Footer
           phone={settings?.phone}
           phoneSecondary={settings?.phoneSecondary}

@@ -43,12 +43,10 @@ export function Navigation({
   const { scrollY } = useScroll();
   const lastY = useRef(0);
   const navRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     const diff = latest - lastY.current;
-    if (mobileOpen && Math.abs(diff) > 4) {
-      setMobileOpen(false);
-    }
     if (diff > 4) {
       setOpenMenu(null);
     }
@@ -80,10 +78,24 @@ export function Navigation({
 
   useEffect(() => {
     if (!mobileOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Hold the page still behind the menu, and keep the keyboard inside it.
+    const root = document.documentElement;
+    const lenis = (window as unknown as { __lenis?: { stop: () => void; start: () => void } }).__lenis;
+    const behind = document.querySelectorAll<HTMLElement>("main, footer");
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMobileOpen(false);
+      toggleRef.current?.focus();
+    };
+    root.style.overflow = "hidden";
+    lenis?.stop();
+    behind.forEach((el) => (el.inert = true));
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      root.style.overflow = "";
+      lenis?.start();
+      behind.forEach((el) => (el.inert = false));
+      document.removeEventListener("keydown", onKey);
     };
   }, [mobileOpen]);
 
@@ -93,6 +105,7 @@ export function Navigation({
     <motion.header
       animate={{ y: hidden ? "-130%" : "0%" }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      onFocusCapture={() => setHidden(false)}
       className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4"
     >
       <div className="mx-auto max-w-7xl">
@@ -131,7 +144,7 @@ export function Navigation({
             <a
               href={`tel:+977${phone.replace(/\D/g, "")}`}
               aria-label={`Call +977 ${phone}`}
-              className="hidden shrink-0 items-center justify-center rounded-full bg-ink-800/70 p-3 text-gold-200 transition-colors hover:bg-ink-700 md:flex"
+              className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink-800/70 text-gold-200 transition-colors hover:bg-ink-700 lg:ml-0"
             >
               <PhoneGlyph />
             </a>
@@ -140,8 +153,9 @@ export function Navigation({
           )}
 
           <button
+            ref={toggleRef}
             className="relative z-[70] flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-1.5 rounded-full bg-ink-800/70 text-bone lg:hidden"
-            aria-label="Toggle menu"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
           >
@@ -307,7 +321,6 @@ function MegaMenuTrigger({
             style={{ left: pos.left, top: pos.top }}
           >
             <div className="min-w-[200px] overflow-hidden rounded-[28px] border border-gold-700/30 bg-ink-950 shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
-              <div className="h-px w-full bg-gradient-to-r from-purple-600/50 via-gold-400/80 to-emerald-600/50" />
               <div className="flex flex-col gap-1 p-2">{children}</div>
             </div>
           </div>,

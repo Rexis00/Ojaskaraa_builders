@@ -9,6 +9,28 @@ const nextConfig = {
   // server, leave this unset and let `next start` serve the regular build.
   // Only re-enable this if "start" is changed to run
   // `node .next/standalone/server.js` instead.
+  // client.<our domain> opens the client login once that subdomain points here.
+  async redirects() {
+    return [{ source: "/", has: [{ type: "host", value: "client\\..+" }], destination: "/client", permanent: false }];
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      {
+        // A changed photo or video always gets a new file name.
+        source: "/uploads/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }],
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },

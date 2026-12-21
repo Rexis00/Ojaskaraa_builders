@@ -62,7 +62,7 @@ export function FaqList() {
               <span className="absolute h-3 w-px bg-gold-300" />
             </span>
           </summary>
-          <p className="max-w-2xl pb-7 text-sm leading-relaxed text-bone/55 md:text-base">{faq.a}</p>
+          <p className="max-w-2xl pb-7 text-sm leading-relaxed text-bone/65 md:text-base">{faq.a}</p>
         </details>
       ))}
     </div>

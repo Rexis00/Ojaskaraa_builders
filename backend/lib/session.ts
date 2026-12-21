@@ -1,16 +1,20 @@
 const SESSION_COOKIE = "admin_session";
 const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
-type SessionPayload = { uid: string; exp: number };
+// `epoch` is only used by client sessions: see Client.sessionEpoch.
+type SessionPayload = { uid: string; exp: number; epoch?: number };
 
-function getSecretKey(): Promise<CryptoKey> {
+// Each audience signs with its own key, so a client's cookie can never pass as an admin's.
+type Audience = "admin" | "client";
+
+function getSecretKey(audience: Audience): Promise<CryptoKey> {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret) {
     throw new Error("ADMIN_SESSION_SECRET is not set");
   }
   return crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(secret),
+    new TextEncoder().encode(audience === "admin" ? secret : `${audience}:${secret}`),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"]
@@ -32,21 +36,24 @@ function fromBase64Url(value: string): Uint8Array {
   return bytes;
 }
 
-export async function signSession(payload: { uid: string }): Promise<string> {
-  const key = await getSecretKey();
-  const full: SessionPayload = { uid: payload.uid, exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000 };
+export async function signSession(payload: { uid: string; epoch?: number }, audience: Audience = "admin"): Promise<string> {
+  const key = await getSecretKey(audience);
+  const full: SessionPayload = { ...payload, exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000 };
   const encodedPayload = toBase64Url(new TextEncoder().encode(JSON.stringify(full)));
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encodedPayload));
   return `${encodedPayload}.${toBase64Url(signature)}`;
 }
 
-export async function verifySession(token: string | undefined | null): Promise<SessionPayload | null> {
+export async function verifySession(
+  token: string | undefined | null,
+  audience: Audience = "admin"
+): Promise<SessionPayload | null> {
   if (!token) return null;
   const [encodedPayload, encodedSignature] = token.split(".");
   if (!encodedPayload || !encodedSignature) return null;
 
   try {
-    const key = await getSecretKey();
+    const key = await getSecretKey(audience);
     const valid = await crypto.subtle.verify(
       "HMAC",
       key,
@@ -66,5 +73,10 @@ export async function verifySession(token: string | undefined | null): Promise<S
 
 export const sessionCookie = {
   name: SESSION_COOKIE,
+  maxAge: SESSION_MAX_AGE_SECONDS,
+};
+
+export const clientSessionCookie = {
+  name: "client_session",
   maxAge: SESSION_MAX_AGE_SECONDS,
 };

@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 
+// Picks up projects added in the admin without waiting for a new build.
+export const revalidate = 3600;
+
 const SITE_URL = "https://www.ojaskaraabuilders.com";
 
 const STATIC_ROUTES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
@@ -9,6 +12,8 @@ const STATIC_ROUTES: { path: string; priority: number; changeFrequency: Metadata
   { path: "/construction-projects", priority: 0.8, changeFrequency: "weekly" },
   { path: "/services", priority: 0.7, changeFrequency: "monthly" },
   { path: "/design", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/design/interior", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/design/exterior", priority: 0.6, changeFrequency: "monthly" },
   { path: "/cost-estimator", priority: 0.6, changeFrequency: "monthly" },
   { path: "/testimonials", priority: 0.6, changeFrequency: "monthly" },
   { path: "/faq", priority: 0.6, changeFrequency: "monthly" },

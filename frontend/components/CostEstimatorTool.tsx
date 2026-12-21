@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useId, useMemo, useState } from "react";
+import { Button } from "@/components/ui/Button";
 
 export type EstimatorRates = {
   cementPerBag: number;
@@ -50,6 +50,9 @@ function clamp(n: number, min: number) {
   return Math.max(min, n);
 }
 
+const FIELD =
+  "w-full border border-bone/35 bg-ink-950 px-3.5 py-3 text-base text-bone outline-none transition-colors duration-300 hover:border-bone/60 focus:border-gold-300";
+
 function NumberField({
   label,
   value,
@@ -65,22 +68,31 @@ function NumberField({
   min?: number;
   suffix?: string;
 }) {
+  const id = useId();
+  // Holds what is being typed, so the box can be empty for a moment.
+  const [draft, setDraft] = useState(String(value));
   return (
-    <div>
-      <label className="block min-h-[2rem] text-[11px] uppercase tracking-widest2 text-bone/50">{label}</label>
-      <div className="relative mt-1.5">
+    <div className="flex flex-col justify-end">
+      <label htmlFor={id} className="block text-sm text-bone/70">
+        {label}
+      </label>
+      <div className="relative mt-2">
         <input
+          id={id}
           type="number"
-          value={Number.isFinite(value) ? value : min}
+          inputMode="decimal"
+          value={draft}
           step={step}
           min={min}
-          onChange={(e) => onChange(clamp(parseFloat(e.target.value), min))}
-          className="w-full rounded-md border border-white/10 bg-ink-950/70 px-3 py-2.5 text-sm text-bone outline-none transition-colors focus:border-gold-400"
+          onChange={(e) => {
+            setDraft(e.target.value);
+            onChange(clamp(parseFloat(e.target.value), min));
+          }}
+          onBlur={() => setDraft(String(value))}
+          className={FIELD}
         />
         {suffix && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-bone/30">
-            {suffix}
-          </span>
+          <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-bone/65">{suffix}</span>
         )}
       </div>
     </div>
@@ -89,9 +101,9 @@ function NumberField({
 
 function ResultRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between border-b border-white/5 py-2.5 last:border-0">
-      <span className={`text-sm ${strong ? "text-gold-200 font-semibold" : "text-bone/60"}`}>{label}</span>
-      <span className={`font-display text-sm ${strong ? "text-gold-300 font-bold text-base" : "text-bone"}`}>{value}</span>
+    <div className="flex items-baseline justify-between border-b border-bone/10 py-3 last:border-0">
+      <span className={`text-sm ${strong ? "text-gold-200" : "text-bone/65"}`}>{label}</span>
+      <span className={`tabular-nums ${strong ? "text-lg text-gold-200" : "text-sm text-bone"}`}>{value}</span>
     </div>
   );
 }
@@ -101,8 +113,9 @@ function TabButton({ active, onClick, children }: { active: boolean; onClick: ()
     <button
       type="button"
       onClick={onClick}
-      className={`flex-1 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide transition-colors ${
-        active ? "bg-gold-400 text-ink-950" : "text-bone/60 hover:text-bone"
+      aria-pressed={active}
+      className={`min-h-11 flex-1 rounded-full px-3 text-[13px] font-medium transition-colors duration-500 ${
+        active ? "bg-bone text-ink-950" : "text-bone/70 hover:text-gold-200"
       }`}
     >
       {children}
@@ -122,14 +135,12 @@ function StepHeader({
   subtitle: string;
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink-950 text-gold-300 ring-1 ring-gold-500/30">
-        {icon}
-      </div>
+    <div className="flex items-start gap-5">
+      <div className="mt-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold-300/40 text-gold-200">{icon}</div>
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-widest2 text-gold-400">Step {step}</p>
-        <h3 className="font-display text-xl font-bold text-bone">{title}</h3>
-        <p className="text-xs text-bone/45">{subtitle}</p>
+        <p className="font-mono text-xs tracking-[0.2em] text-gold-300/90">Step {step}</p>
+        <h2 className="mt-2 font-serif text-2xl leading-tight text-bone md:text-3xl">{title}</h2>
+        <p className="mt-2 text-[15px] text-bone/65">{subtitle}</p>
       </div>
     </div>
   );
@@ -137,10 +148,9 @@ function StepHeader({
 
 function CardShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-ink-900/60 ring-1 ring-gold-700/25 shadow-[0_25px_60px_-25px_rgba(0,0,0,0.8)]">
-      <div className="h-px w-full bg-gradient-to-r from-purple-600/50 via-gold-400/80 to-emerald-600/50" />
-      <div className="p-6 md:p-8">{children}</div>
-    </div>
+    <section className="bg-gradient-to-br from-gold-200/60 via-gold-500/25 to-gold-300/45 p-px shadow-[0_36px_60px_-32px_rgba(0,0,0,0.9)]">
+      <div className="bg-[linear-gradient(145deg,#241a36,#1b122a_55%,#20172f)] p-6 md:p-12">{children}</div>
+    </section>
   );
 }
 
@@ -168,54 +178,57 @@ function ProjectEstimator({ rates }: { rates: EstimatorRates }) {
         subtitle="Get a whole-house ballpark in seconds — start here"
       />
 
-      <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3">
+      <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-14">
+        <div className="space-y-7">
+          <div className="grid grid-cols-2 gap-4">
             <NumberField label="Built-up Area (per floor)" value={area} onChange={setArea} suffix="sq.ft" />
             <NumberField label="Number of Floors" value={floors} onChange={setFloors} min={1} />
           </div>
-          <p className="text-[11px] text-bone/35">
-            Total built-up area: <span className="text-bone/60">{totalBuiltUpArea.toLocaleString("en-US")} sq.ft</span> ({area}{" "}
+          <p className="text-sm text-bone/65">
+            Total built-up area: <span className="text-bone">{totalBuiltUpArea.toLocaleString("en-US")} sq.ft</span> ({area}{" "}
             sq.ft × {floors} {floors === 1 ? "floor" : "floors"})
           </p>
 
           <div>
-            <label className="block text-[11px] uppercase tracking-widest2 text-bone/50">Finishing Quality</label>
-            <div className="mt-1.5 grid grid-cols-3 gap-2">
+            <p id="quality" className="block text-sm text-bone/70">
+              Finishing quality
+            </p>
+            <div role="group" aria-labelledby="quality" className="mt-2 grid grid-cols-3 gap-2">
               {QUALITY_TIERS.map((t) => (
                 <button
                   key={t.key}
                   type="button"
                   onClick={() => setTier(t.key)}
-                  title={t.blurb}
-                  className={`rounded-md py-2.5 text-xs font-semibold uppercase tracking-wide transition-colors ${
-                    tier === t.key ? "bg-gold-400 text-ink-950" : "bg-ink-950/70 text-bone/60 ring-1 ring-white/10 hover:text-bone"
+                  aria-pressed={tier === t.key}
+                  className={`min-h-12 border text-[13px] font-medium transition-colors duration-500 ${
+                    tier === t.key ? "border-gold-200 bg-gold-200 text-ink-950" : "border-bone/35 text-bone/80 hover:border-gold-200/70 hover:text-gold-200"
                   }`}
                 >
                   {t.label}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-bone/40">
-              {QUALITY_TIERS.find((t) => t.key === tier)?.blurb} — Current Rate:{" "}
-              <span className="font-semibold text-gold-300">NPR {formatNPR(rate)}</span> / sq.ft
+            <p className="mt-3 text-sm text-bone/65">
+              {QUALITY_TIERS.find((t) => t.key === tier)?.blurb} · Current rate{" "}
+              <span className="text-gold-200">NPR {formatNPR(rate)}</span> / sq.ft
             </p>
           </div>
         </div>
 
-        <div className="rounded-xl bg-gradient-to-br from-purple-900/40 via-ink-950 to-emerald-900/30 p-6 text-center ring-1 ring-gold-500/20">
-          <p className="text-[11px] uppercase tracking-widest2 text-bone/50">Estimated Project Cost</p>
-          <p className="mt-2 font-display text-3xl font-black text-gold-300 sm:text-4xl">NPR {formatNPR(total)}</p>
-          <p className="mx-auto mt-4 max-w-sm text-[11px] leading-relaxed text-bone/35">
-            * This is a rough estimate based on a flat rate per sq.ft. Actual cost depends on site location, material costs
-            at the time, and specific design requirements.
+        <div className="flex flex-col justify-center border-t border-bone/15 pt-10 md:border-l md:border-t-0 md:pl-14 md:pt-0">
+          <p className="text-sm text-bone/70">Estimated project cost</p>
+          <p aria-live="polite" className="mt-3 font-serif text-4xl tabular-nums leading-none text-gold-200 md:text-5xl">
+            NPR {formatNPR(total)}
           </p>
-          <Link
-            href="/contact"
-            className="mt-4 inline-block rounded-md bg-gold-400 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-ink-950 hover:bg-gold-300"
-          >
-            Get a Precise Quote
-          </Link>
+          <p className="mt-6 max-w-sm text-sm leading-relaxed text-bone/65">
+            A rough guide at a flat rate per sq.ft. The final cost depends on your site, material prices at the time and
+            your design.
+          </p>
+          <div className="mt-8">
+            <Button href="/contact" variant="solid">
+              Get a Precise Quote
+            </Button>
+          </div>
         </div>
       </div>
     </CardShell>
@@ -283,12 +296,12 @@ function MaterialCalculator({ rates }: { rates: EstimatorRates }) {
         title="Detailed Material Calculator"
         subtitle="Already have drawings? Work out exact quantities for one job"
       />
-      <p className="mt-4 rounded-md bg-ink-950/50 px-4 py-2.5 text-xs leading-relaxed text-bone/45">
-        This calculates materials and cost for <span className="text-bone/70">one specific</span> slab, wall, or rebar
+      <p className="mt-8 max-w-2xl text-[15px] leading-relaxed text-bone/65">
+        This calculates materials and cost for <span className="text-bone">one specific</span> slab, wall, or rebar
         job — not your whole house. For a whole-project ballpark, use Step 1 above.
       </p>
 
-      <div className="mt-5 flex gap-1 rounded-full bg-ink-950/60 p-1">
+      <div className="mt-8 flex gap-1 rounded-full border border-bone/20 p-1">
         <TabButton active={tab === "concrete"} onClick={() => setTab("concrete")}>
           Concrete/Plaster
         </TabButton>
@@ -301,13 +314,16 @@ function MaterialCalculator({ rates }: { rates: EstimatorRates }) {
       </div>
 
       {tab === "concrete" && (
-        <div className="mt-6 space-y-5">
+        <div className="mt-8 space-y-7">
           <div>
-            <label className="block text-[11px] uppercase tracking-widest2 text-bone/50">Mix Ratio</label>
+            <label htmlFor="mix" className="block text-sm text-bone/70">
+              Mix ratio
+            </label>
             <select
+              id="mix"
               value={mixIndex}
               onChange={(e) => setMixIndex(parseInt(e.target.value))}
-              className="mt-1.5 w-full rounded-md border border-white/10 bg-ink-950/70 px-3 py-2.5 text-sm text-bone outline-none focus:border-gold-400"
+              className={`mt-2 ${FIELD}`}
             >
               {MIX_RATIOS.map((m, i) => (
                 <option key={m.label} value={i}>
@@ -316,43 +332,46 @@ function MaterialCalculator({ rates }: { rates: EstimatorRates }) {
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 md:gap-4">
             <NumberField label="Length" value={length} onChange={setLength} suffix="ft" />
             <NumberField label="Width" value={width} onChange={setWidth} suffix="ft" />
-            <NumberField label="Thick" value={thick} onChange={setThick} step={0.05} suffix="ft" />
+            <NumberField label="Thickness" value={thick} onChange={setThick} step={0.05} suffix="ft" />
           </div>
-          <div className="rounded-xl bg-ink-950/70 p-4">
+          <div aria-live="polite" className="border-t border-bone/15 pt-2">
             <ResultRow label="Cement (50kg bags)" value={`${Math.round(concrete.cementBags)} bags`} />
             <ResultRow label="Sand" value={`${Math.round(concrete.sandCuFt)} cu.ft`} />
             <ResultRow label="Aggregate" value={`${Math.round(concrete.aggCuFt)} cu.ft`} />
-            <ResultRow label="Est. Cost" value={`Rs. ${formatNPR(concrete.cost)}`} strong />
+            <ResultRow label="Estimated cost" value={`Rs. ${formatNPR(concrete.cost)}`} strong />
           </div>
         </div>
       )}
 
       {tab === "steel" && (
-        <div className="mt-6 space-y-5">
-          <div className="grid grid-cols-3 gap-3">
+        <div className="mt-8 space-y-7">
+          <div className="grid grid-cols-3 gap-3 md:gap-4">
             <NumberField label="Diameter" value={barDiameter} onChange={setBarDiameter} suffix="mm" />
             <NumberField label="Length" value={barLength} onChange={setBarLength} step={0.5} suffix="m" />
             <NumberField label="Quantity" value={barQty} onChange={setBarQty} min={1} suffix="pcs" />
           </div>
-          <p className="text-[11px] italic text-bone/35">Formula: (D&sup2; &divide; 162) &times; Length &times; Qty</p>
-          <div className="rounded-xl bg-ink-950/70 p-4">
+          <p className="text-sm text-bone/65">Formula: (D&sup2; &divide; 162) &times; Length &times; Qty</p>
+          <div aria-live="polite" className="border-t border-bone/15 pt-2">
             <ResultRow label="Total Weight" value={`${steel.weightKg.toFixed(1)} kg`} />
-            <ResultRow label="Est. Cost" value={`Rs. ${formatNPR(steel.cost)}`} strong />
+            <ResultRow label="Estimated cost" value={`Rs. ${formatNPR(steel.cost)}`} strong />
           </div>
         </div>
       )}
 
       {tab === "bricks" && (
-        <div className="mt-6 space-y-5">
+        <div className="mt-8 space-y-7">
           <div>
-            <label className="block text-[11px] uppercase tracking-widest2 text-bone/50">Wall Type</label>
+            <label htmlFor="wall" className="block text-sm text-bone/70">
+              Wall type
+            </label>
             <select
+              id="wall"
               value={wallTypeIndex}
               onChange={(e) => setWallTypeIndex(parseInt(e.target.value))}
-              className="mt-1.5 w-full rounded-md border border-white/10 bg-ink-950/70 px-3 py-2.5 text-sm text-bone outline-none focus:border-gold-400"
+              className={`mt-2 ${FIELD}`}
             >
               {WALL_TYPES.map((w, i) => (
                 <option key={w.label} value={i}>
@@ -361,15 +380,15 @@ function MaterialCalculator({ rates }: { rates: EstimatorRates }) {
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <NumberField label="Wall Length" value={wallLength} onChange={setWallLength} suffix="ft" />
             <NumberField label="Wall Height" value={wallHeight} onChange={setWallHeight} suffix="ft" />
           </div>
-          <div className="rounded-xl bg-ink-950/70 p-4">
+          <div aria-live="polite" className="border-t border-bone/15 pt-2">
             <ResultRow label="Total Bricks" value={`${Math.round(bricks.totalBricks).toLocaleString("en-US")} pcs`} />
             <ResultRow label="Mortar Cement" value={`${Math.round(bricks.cementBags)} bags`} />
             <ResultRow label="Mortar Sand" value={`${bricks.sandCuFt.toFixed(1)} cu.ft`} />
-            <ResultRow label="Est. Cost" value={`Rs. ${formatNPR(bricks.cost)}`} strong />
+            <ResultRow label="Estimated cost" value={`Rs. ${formatNPR(bricks.cost)}`} strong />
           </div>
         </div>
       )}
@@ -379,15 +398,8 @@ function MaterialCalculator({ rates }: { rates: EstimatorRates }) {
 
 export function CostEstimatorTool({ rates }: { rates: EstimatorRates }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10 md:gap-16">
       <ProjectEstimator rates={rates} />
-      <div className="mx-auto flex items-center gap-3 text-bone/25">
-        <span className="h-px w-16 bg-gradient-to-r from-transparent to-gold-500/40" />
-        <svg width="14" height="14" viewBox="0 0 24 24" className="text-gold-500/60">
-          <path d="M12 2 4 12l8 10 8-10Z" fill="currentColor" />
-        </svg>
-        <span className="h-px w-16 bg-gradient-to-l from-transparent to-gold-500/40" />
-      </div>
       <MaterialCalculator rates={rates} />
     </div>
   );

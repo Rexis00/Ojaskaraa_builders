@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { prisma } from "@/lib/prisma";
-import { GoldLabel } from "@/components/ui/GoldLabel";
+import { pageMeta } from "@/lib/meta";
+import { PageCta } from "@/components/PageCta";
+import { Frame, FramedPhoto } from "@/components/ui/Frame";
+import { PageBody, PageIntro } from "@/components/ui/PageIntro";
 import { Reveal } from "@/components/ui/Reveal";
-import { PageTitle } from "@/components/ui/PageTitle";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Our Team — Civil Engineers & Architects",
   description: "Meet the civil engineers, architects and builders behind Ojaskaraa Builders in Bharatpur, Chitwan and Kathmandu, Nepal.",
-  alternates: { canonical: "/team" },
-};
+  path: "/team",
+});
 
 function initials(name: string) {
   return name
@@ -27,38 +28,36 @@ export default async function TeamPage() {
   });
 
   return (
-    <div className="bg-ink-950 pt-28 pb-24 md:pt-32 md:pb-28">
-      <div className="mx-auto max-w-[1200px] px-5 md:px-10">
-        <Reveal>
-          <GoldLabel>The People Behind Ojaskaraa</GoldLabel>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <PageTitle text="Our Team" size="lg" />
-        </Reveal>
+    <>
+      <PageBody>
+        <PageIntro label="The People Behind Ojaskaraa" title="Our Team" />
 
         <div className="mt-14 border-t border-bone/10 md:mt-20">
           {members.map((m, i) => (
             <Reveal key={m.id} delay={i * 0.08}>
-              <article className="grid grid-cols-[96px_1fr] items-center gap-x-5 gap-y-6 sm:items-start border-b border-bone/10 py-8 sm:grid-cols-[200px_1fr] sm:gap-10 md:grid-cols-[260px_1fr] md:gap-14 md:py-12">
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-ink-900 sm:row-span-2">
+              <article className={`grid grid-cols-[112px_1fr] items-center gap-x-5 gap-y-6 ${m.description ? "sm:items-start" : ""} border-b border-bone/10 py-8 sm:grid-cols-[200px_1fr] sm:gap-10 md:grid-cols-[280px_1fr] md:gap-14 md:py-12`}>
+                <div className={`group ${m.description ? "sm:row-span-2" : ""}`}>
                   {m.image ? (
-                    <Image
+                    <FramedPhoto
                       src={m.image}
                       alt={`${m.name}, ${m.role} at Ojaskaraa Builders`}
-                      fill
-                      sizes="(max-width: 640px) 96px, (max-width: 768px) 200px, 260px"
-                      className="object-cover"
+                      ratio={0.82}
+                      position="50% 25%"
+                      mat="sm"
+                      sizes="(max-width: 640px) 110px, (max-width: 768px) 200px, 280px"
                     />
                   ) : (
-                    <div
-                      aria-hidden="true"
-                      className="flex h-full items-center justify-center font-serif text-3xl text-gold-200/70 sm:text-5xl md:text-6xl"
-                    >
-                      {initials(m.name)}
-                    </div>
+                    <Frame ratio={0.82} mat="sm">
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 flex items-center justify-center font-serif text-3xl text-gold-200/70 sm:text-5xl md:text-6xl"
+                      >
+                        {initials(m.name)}
+                      </span>
+                    </Frame>
                   )}
                 </div>
-                <div className="sm:self-end">
+                <div className={m.description ? "sm:self-end" : ""}>
                   <h2 className="font-serif text-2xl leading-tight text-bone sm:text-3xl md:text-4xl">{m.name}</h2>
                   <p className="mt-2 text-xs uppercase tracking-[0.18em] text-gold-300/90">{m.role}</p>
                 </div>
@@ -71,7 +70,8 @@ export default async function TeamPage() {
             </Reveal>
           ))}
         </div>
-      </div>
-    </div>
+      </PageBody>
+      <PageCta title="Meet us in person" body="Come and talk through your plans at our Bharatpur or Kathmandu office." />
+    </>
   );
 }

@@ -18,7 +18,7 @@ export function WhyChooseUs() {
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading eyebrow="What We Do" title="Our Services" size="md" />
           <Reveal delay={0.15} className="max-w-sm">
-            <p className="text-sm leading-relaxed text-bone/50 md:text-base">
+            <p className="text-sm leading-relaxed text-bone/65 md:text-base">
               Every project follows the same disciplined process — from first sketch to final handover — so quality
               never depends on luck.
             </p>
@@ -34,7 +34,7 @@ export function WhyChooseUs() {
                     <span className="font-serif text-2xl text-bone transition-transform duration-700 ease-expo group-hover:translate-x-2 md:text-3xl">
                       {item.title}
                     </span>
-                    <span className="text-sm text-bone/45">{item.body}</span>
+                    <span className="text-sm text-bone/65">{item.body}</span>
                   </span>
                   <svg
                     viewBox="0 0 16 16"

@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { NavIcon, type NavIconKey } from "@/components/admin/NavIcons";
 
 const NAV: { href: string; label: string; icon: NavIconKey }[] = [
+  { href: "/admin/clients", label: "Client Homes", icon: "building" },
   { href: "/admin/enquiries", label: "Enquiries", icon: "mail" },
   { href: "/admin/hero", label: "Introduction Video", icon: "video" },
   { href: "/admin/projects", label: "Our Projects", icon: "grid" },
@@ -20,7 +21,16 @@ const NAV: { href: string; label: string; icon: NavIconKey }[] = [
   { href: "/admin/settings", label: "Site Settings", icon: "settings" },
 ];
 
-export function AdminSidebar({ email, newEnquiryCount = 0 }: { email: string; newEnquiryCount?: number }) {
+export function AdminSidebar({
+  email,
+  newEnquiryCount = 0,
+  newMessageCount = 0,
+}: {
+  email: string;
+  newEnquiryCount?: number;
+  newMessageCount?: number;
+}) {
+  const counts: Record<string, number> = { "/admin/enquiries": newEnquiryCount, "/admin/clients": newMessageCount };
   const pathname = usePathname();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -109,9 +119,9 @@ export function AdminSidebar({ email, newEnquiryCount = 0 }: { email: string; ne
               >
                 <NavIcon icon={item.icon} className="shrink-0" />
                 <span className="flex-1">{item.label}</span>
-                {item.href === "/admin/enquiries" && newEnquiryCount > 0 && (
+                {counts[item.href] > 0 && (
                   <span className="rounded-full bg-gold-400 px-1.5 py-0.5 text-[10px] font-bold text-ink-950">
-                    {newEnquiryCount}
+                    {counts[item.href]}
                   </span>
                 )}
               </Link>

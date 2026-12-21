@@ -47,6 +47,14 @@ input[type="number"] {
   -moz-appearance: textfield;
 }
 
+/* A picture on a gallery wall (PhotoWall, PhotoGallery): takes the row's width
+   in proportion to its shape, so every picture in the row is equally tall. */
+@media (min-width: 768px) {
+  .wall-item {
+    flex: var(--grow) 1 38px;
+  }
+}
+
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -226,3 +234,11 @@ details.faq[open]::details-content {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
+
+/* Full-screen photo viewer: a soft fade in, and between photos. */
+@keyframes viewer-in {
+  from { opacity: 0; }
+}
+.lightbox[open] { animation: viewer-in 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.lightbox::backdrop { background: #120b1d; }
+.lightbox-photo { animation: viewer-in 0.6s cubic-bezier(0.16, 1, 0.3, 1); }

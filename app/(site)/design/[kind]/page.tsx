@@ -2,107 +2,69 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { GoldLabel } from "@/components/ui/GoldLabel";
-import { AmbientGlow } from "@/components/ui/AmbientGlow";
-import { Reveal } from "@/components/ui/Reveal";
-import { PhotoSlideshow } from "@/components/ui/PhotoSlideshow";
-import { PageTitle } from "@/components/ui/PageTitle";
+import { pageMeta } from "@/lib/meta";
+import { PageCta } from "@/components/PageCta";
+import { designItem } from "@/components/wallItems";
+import { PageBody, PageIntro } from "@/components/ui/PageIntro";
+import { PhotoWall } from "@/components/ui/PhotoWall";
 
-const titles: Record<string, string> = {
-  interior: "Interior Design",
-  exterior: "Exterior Design",
+const kinds: Record<string, { title: string; text: string }> = {
+  interior: { title: "Interior Design", text: "Rooms with a purpose and a mood, from the kitchen to the boardroom." },
+  exterior: { title: "Exterior Design", text: "Modern, classical or simple: a face for your building that suits you and your street." },
 };
+const scopes = [
+  { slug: "residential", label: "Homes" },
+  { slug: "commercial", label: "Commercial Spaces" },
+];
+
+// Built ahead of time; refreshed when the admin saves, and hourly for related work.
+export const revalidate = 3600;
+
+export function generateStaticParams() {
+  return Object.keys(kinds).map((kind) => ({ kind }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ kind: string }> }): Promise<Metadata> {
   const { kind } = await params;
-  const title = titles[kind];
+  const title = kinds[kind]?.title;
   if (!title) return {};
-  return {
+  return pageMeta({
     title,
     description: `${title} portfolio by Ojaskaraa Builders — residential and commercial ${title.toLowerCase()} work in Bharatpur and Kathmandu, Nepal.`,
-    alternates: { canonical: `/design/${kind}` },
-  };
+    path: `/design/${kind}`,
+  });
 }
 
 export default async function DesignKindPage({ params }: { params: Promise<{ kind: string }> }) {
   const { kind } = await params;
-  if (!titles[kind]) notFound();
+  if (!kinds[kind]) notFound();
 
-  const imagesInclude = { images: { orderBy: { order: "asc" as const } } };
-  const [residential, commercial] = await Promise.all([
-    prisma.designWork.findMany({ where: { published: true, kind, scope: "residential" }, orderBy: { order: "asc" }, include: imagesInclude }),
-    prisma.designWork.findMany({ where: { published: true, kind, scope: "commercial" }, orderBy: { order: "asc" }, include: imagesInclude }),
-  ]);
-
-  const scopes = [
-    { slug: "residential", label: "Residential Building", items: residential },
-    { slug: "commercial", label: "Commercial Building", items: commercial },
-  ];
+  const designs = await prisma.designWork.findMany({
+    where: { published: true, kind },
+    orderBy: { order: "asc" },
+    include: { images: { orderBy: { order: "asc" } } },
+  });
 
   return (
-    <div className="relative overflow-hidden bg-ink-950 pt-32 pb-28">
-      <AmbientGlow variant="reverse" />
-      <div className="relative mx-auto max-w-4xl px-6 text-center md:px-10">
-        <Reveal>
-          <GoldLabel>Our Design</GoldLabel>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <PageTitle text={titles[kind]} size="lg" />
-        </Reveal>
-      </div>
-
-      <div className="relative mx-auto mt-20 max-w-7xl px-6 md:px-10">
-        {scopes.map((s, si) => (
-          <div key={s.slug} className="mb-24 last:mb-0">
-            <Reveal delay={si * 0.1} className="mb-8 flex items-baseline gap-4">
-              <span className="h-px w-10 bg-gold-400" />
-              <Link href={`/design/${kind}/${s.slug}`} className="font-display text-2xl text-bone hover:text-gold-200 md:text-3xl">
-                {s.label}
-              </Link>
-            </Reveal>
-            {s.items.length === 0 ? (
-              <p className="text-sm text-bone/30">[FILL: Designs coming soon]</p>
-            ) : (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                {s.items.map((d, i) => {
-                  const galleryUrls = d.images.map((img) => img.url);
-                  const slides = d.featuredImage && !galleryUrls.includes(d.featuredImage)
-                    ? [d.featuredImage, ...galleryUrls]
-                    : galleryUrls.length
-                    ? galleryUrls
-                    : d.featuredImage
-                    ? [d.featuredImage]
-                    : [];
-                  return (
-                    <Reveal key={d.id} delay={i * 0.06}>
-                      <Link href={`/design/${kind}/${s.slug}/${d.slug}`} className="group block border border-gold-700/25">
-                        <div className="relative aspect-square w-full overflow-hidden bg-ink-900">
-                          {slides.length > 0 ? (
-                            <PhotoSlideshow
-                              images={slides}
-                              alt={d.title}
-                              sizes="(max-width: 768px) 50vw, 25vw"
-                              imgClassName="object-contain transition-transform duration-[1200ms] ease-luxe group-hover:scale-105"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-xs text-bone/30">[FILL]</div>
-                          )}
-                        </div>
-                        <div className="p-4">
-                          {d.roomType && d.roomType.toLowerCase() !== d.title.toLowerCase() && (
-                            <p className="text-[11px] uppercase tracking-widest2 text-emerald-400/80">{d.roomType}</p>
-                          )}
-                          <h3 className="mt-1 font-display text-lg text-bone transition-colors group-hover:text-gold-200">{d.title}</h3>
-                        </div>
-                      </Link>
-                    </Reveal>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
+    <>
+      <PageBody>
+        <PageIntro label={<Link href="/design" className="-my-3 py-3 hover:text-gold-200">Our Design</Link>} title={kinds[kind].title} text={kinds[kind].text} />
+        {scopes.map((s) => {
+          const items = designs.filter((d) => d.scope === s.slug).flatMap((d) => designItem(d));
+          if (items.length === 0) return null;
+          return (
+            <section key={s.slug} className="mt-16 md:mt-28">
+              <h2 className="mb-10 border-t border-bone/10 pt-8 font-serif text-3xl text-bone md:mb-14 md:text-4xl">
+                <Link href={`/design/${kind}/${s.slug}`} className="transition-colors duration-500 hover:text-gold-200">
+                  {s.label}
+                </Link>
+              </h2>
+              <PhotoWall items={items} heading="h3" />
+            </section>
+          );
+        })}
+      </PageBody>
+      <PageCta title="Have a space in mind?" body="Tell us how you want it to feel. We will show you how it could look." />
+    </>
   );
 }

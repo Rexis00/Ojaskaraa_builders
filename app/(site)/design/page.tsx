@@ -1,75 +1,66 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { GoldLabel } from "@/components/ui/GoldLabel";
-import { AmbientGlow } from "@/components/ui/AmbientGlow";
-import { Reveal } from "@/components/ui/Reveal";
-import { PageTitle } from "@/components/ui/PageTitle";
+import { pageMeta } from "@/lib/meta";
+import { PageCta } from "@/components/PageCta";
+import { designItem } from "@/components/wallItems";
+import { PageBody, PageIntro } from "@/components/ui/PageIntro";
+import { PhotoWall } from "@/components/ui/PhotoWall";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Interior & Exterior Design in Nepal",
   description:
     "Residential and commercial interior and exterior design work by Ojaskaraa Builders — architecture and design services in Bharatpur, Chitwan and Kathmandu, Nepal.",
-  alternates: { canonical: "/design" },
-};
+  path: "/design",
+});
+
+const kinds = [
+  {
+    kind: "interior",
+    title: "Interior Design",
+    text: "Kitchens, living rooms, bedrooms and offices, planned around how you actually live and work.",
+    lead: "living-room",
+  },
+  {
+    kind: "exterior",
+    title: "Exterior Design",
+    text: "Facades, materials and proportion: the first impression your building makes, every day.",
+    lead: "modern-designs",
+  },
+];
 
 export default async function DesignOverviewPage() {
-  const [interior, exterior] = await Promise.all([
-    prisma.designWork.findFirst({ where: { published: true, kind: "interior" }, orderBy: { order: "asc" } }),
-    prisma.designWork.findFirst({ where: { published: true, kind: "exterior" }, orderBy: { order: "asc" } }),
-  ]);
+  const designs = await prisma.designWork.findMany({
+    where: { published: true },
+    orderBy: { order: "asc" },
+    include: { images: { orderBy: { order: "asc" } } },
+  });
 
-  const kinds = [
-    {
-      slug: "interior",
-      title: "Interior Design",
-      description: "Modular kitchens, living rooms, and bedrooms — crafted for how you actually live.",
-      image: interior?.featuredImage ?? null,
-    },
-    {
-      slug: "exterior",
-      title: "Exterior Design",
-      description: "The first impression — facades, materials, and massing that define a building's presence.",
-      image: exterior?.featuredImage ?? null,
-    },
-  ];
+  const items = kinds.flatMap((k) => {
+    const mine = designs.filter((d) => d.kind === k.kind);
+    const lead = mine.find((d) => d.slug === k.lead) ?? mine[0];
+    return (lead ? designItem(lead) : []).map((i) => ({
+      ...i,
+      href: `/design/${k.kind}`,
+      title: k.title,
+      text: k.text,
+      alt: `${k.title} by Ojaskaraa Builders`,
+      ratio: 1,
+    }));
+  });
 
   return (
-    <div className="relative overflow-hidden bg-ink-950 pt-32 pb-28">
-      <AmbientGlow />
-      <div className="relative mx-auto max-w-4xl px-6 text-center md:px-10">
-        <Reveal>
-          <GoldLabel>Design That Inspires</GoldLabel>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <PageTitle text="Our Design" size="lg" />
-        </Reveal>
-        <Reveal delay={0.15}>
-          <p className="mx-auto mt-8 max-w-xl text-base text-bone/60 sm:text-lg">
-            Every space we design — inside and out, residential and commercial.
-          </p>
-        </Reveal>
-      </div>
-
-      <div className="relative mx-auto mt-20 grid max-w-6xl grid-cols-1 gap-6 px-6 sm:grid-cols-2 md:px-10">
-        {kinds.map((k, i) => (
-          <Reveal key={k.slug} delay={i * 0.1}>
-            <Link href={`/design/${k.slug}`} className="group relative block aspect-[4/5] overflow-hidden border border-gold-700/25 bg-ink-900">
-              {k.image ? (
-                <Image src={k.image} alt={k.title} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain transition-transform duration-[1200ms] ease-luxe group-hover:scale-105" />
-              ) : (
-                <div className="flex h-full items-center justify-center text-bone/30">[FILL: Image]</div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-ink-950/20 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-8">
-                <h2 className="font-display text-3xl text-bone md:text-4xl">{k.title}</h2>
-                <p className="mt-2 max-w-sm text-sm text-bone/60">{k.description}</p>
-              </div>
-            </Link>
-          </Reveal>
-        ))}
-      </div>
-    </div>
+    <>
+      <PageBody>
+        <PageIntro
+          label="Design That Inspires"
+          title="Our Design"
+          text="Every space we design, inside and out, for homes and for business."
+        />
+        <div className="mt-14 md:mt-24">
+          <PhotoWall items={items} target={520} maxHeight={522} />
+        </div>
+      </PageBody>
+      <PageCta title="Have a space in mind?" body="Tell us how you want it to feel. We will show you how it could look." />
+    </>
   );
 }

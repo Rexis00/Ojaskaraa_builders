@@ -47,7 +47,7 @@ export function About({
           {stats.map((s, i) => (
             <Reveal key={s.label} delay={i * 0.1}>
               <p className="font-serif text-3xl leading-none text-bone sm:text-4xl md:text-5xl">{s.value}</p>
-              <p className="mt-3 text-xs leading-snug text-bone/45 md:text-sm">{s.label}</p>
+              <p className="mt-3 text-xs leading-snug text-bone/65 md:text-sm">{s.label}</p>
             </Reveal>
           ))}
         </div>

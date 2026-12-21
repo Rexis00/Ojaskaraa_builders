@@ -1,97 +1,70 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { prisma } from "@/lib/prisma";
-import { GoldLabel } from "@/components/ui/GoldLabel";
-import { Reveal } from "@/components/ui/Reveal";
-import { TestimonialCard } from "@/components/TestimonialCard";
+import { pageMeta } from "@/lib/meta";
+import { written } from "@/lib/photos";
+import { PageCta } from "@/components/PageCta";
+import { TestimonialCard, VideoTestimonial } from "@/components/TestimonialCard";
+import { FramedPhoto } from "@/components/ui/Frame";
 import { GoogleRatingBadge } from "@/components/ui/GoogleRatingBadge";
-import { PageTitle } from "@/components/ui/PageTitle";
+import { PageBody, PageIntro } from "@/components/ui/PageIntro";
+import { Reveal } from "@/components/ui/Reveal";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Client Testimonials",
   description: "What our clients say about building with Ojaskaraa Builders in Bharatpur and Kathmandu, Nepal.",
-  alternates: { canonical: "/testimonials" },
-};
+  path: "/testimonials",
+});
 
 export default async function TestimonialsPage() {
-  const all = await prisma.testimonial.findMany({
-    where: { published: true },
-    orderBy: { order: "asc" },
-  });
+  const all = await prisma.testimonial.findMany({ where: { published: true }, orderBy: { order: "asc" } });
 
-  const videos = all.filter((t) => t.kind === "video");
-  const reviews = all.filter((t) => t.kind !== "photo" && t.kind !== "video");
-  const moments = all.filter((t) => t.kind === "photo");
+  const videos = all.filter((t) => t.kind === "video" && t.videoUrl);
+  const reviews = all.filter((t) => t.kind !== "photo" && t.kind !== "video" && written(t.reviewText));
+  const moments = all.filter((t) => t.kind === "photo" && t.thumbnail);
 
   return (
-    <div className="bg-ink-950 pt-32 pb-28">
-      <div className="mx-auto max-w-6xl px-6 md:px-10">
-        <Reveal>
-          <GoldLabel>In Their Words</GoldLabel>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <PageTitle text="Testimonials" size="lg" />
-        </Reveal>
-
+    <>
+      <PageBody>
+        <PageIntro label="In Their Words" title="Testimonials" />
         <Reveal delay={0.15} className="mt-8">
           <GoogleRatingBadge />
         </Reveal>
 
         {videos.length > 0 && (
-          <div className={`mt-20 grid grid-cols-1 gap-10 ${videos.length > 1 ? "md:grid-cols-2" : "mx-auto max-w-md"}`}>
+          <div className={`mt-14 grid gap-12 md:mt-20 ${videos.length > 1 ? "md:grid-cols-2" : "max-w-[860px]"}`}>
             {videos.map((t, i) => (
               <Reveal key={t.id} delay={i * 0.08}>
-                <TestimonialCard t={t} />
+                <VideoTestimonial t={t} />
               </Reveal>
             ))}
           </div>
         )}
 
-        <div className={`${videos.length > 0 ? "mt-16" : "mt-20"} grid grid-cols-1 gap-10 md:grid-cols-2`}>
-          {reviews.length === 0 && <p className="text-bone/40">[FILL: Testimonials coming soon]</p>}
+        <div className="mt-16 md:mt-28 md:columns-2 md:gap-16">
           {reviews.map((t, i) => (
-            <Reveal key={t.id} delay={i * 0.08}>
+            <Reveal key={t.id} delay={(i % 2) * 0.08} className="mb-14 break-inside-avoid md:mb-16">
               <TestimonialCard t={t} />
             </Reveal>
           ))}
         </div>
 
         {moments.length > 0 && (
-          <div className="mt-32">
-            <Reveal>
-              <GoldLabel>Real Moments</GoldLabel>
-            </Reveal>
-            <Reveal delay={0.1}>
-              <h2 className="mt-4 font-display text-4xl font-bold text-gold-3d sm:text-5xl">Moments</h2>
-            </Reveal>
-
-            <div className="mt-14 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+          <section className="mt-16 md:mt-24">
+            <h2 className="font-serif text-3xl text-bone md:text-4xl">Moments</h2>
+            <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-4 md:gap-8">
               {moments.map((m, i) => (
-                <Reveal key={m.id} delay={i * 0.06}>
-                  <div className="group relative aspect-square w-full overflow-hidden rounded-lg border border-gold-700/25 bg-ink-900">
-                    {m.thumbnail ? (
-                      <Image
-                        src={m.thumbnail}
-                        alt={m.customerName}
-                        fill
-                        sizes="(max-width: 768px) 50vw, 25vw"
-                        className="object-contain transition-transform duration-700 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-bone/30">[FILL]</div>
-                    )}
-                    {m.customerName && (
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-950/90 to-transparent p-3">
-                        <p className="text-xs text-bone/80">{m.customerName}</p>
-                      </div>
-                    )}
-                  </div>
+                <Reveal key={m.id} delay={(i % 4) * 0.06}>
+                  <figure className="group">
+                    <FramedPhoto src={m.thumbnail!} alt={m.customerName || "A moment with our clients"} ratio={1} mat="sm" sizes="(max-width: 768px) 45vw, 260px" />
+                    {m.customerName && <figcaption className="mt-3 text-sm text-bone/70">{m.customerName}</figcaption>}
+                  </figure>
                 </Reveal>
               ))}
             </div>
-          </div>
+          </section>
         )}
-      </div>
-    </div>
+      </PageBody>
+      <PageCta title="Build with us" body="Tell us about your land, your needs and your budget. We will help you take the first step." />
+    </>
   );
 }

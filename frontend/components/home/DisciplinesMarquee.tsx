@@ -4,7 +4,7 @@ function Row({ hidden = false }: { hidden?: boolean }) {
   return (
     <ul aria-hidden={hidden} className="flex shrink-0 items-center">
       {words.map((w) => (
-        <li key={w} className="flex items-center whitespace-nowrap font-serif text-lg text-bone/55 sm:text-xl">
+        <li key={w} className="flex items-center whitespace-nowrap font-serif text-lg text-bone/65 sm:text-xl">
           {w}
           <span className="mx-8 h-1 w-1 rounded-full bg-gold-400/70 sm:mx-12" />
         </li>

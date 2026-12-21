@@ -24,7 +24,7 @@ export function AreasServed() {
           </div>
           <div className="lg:col-span-7">
             <Reveal>
-              <p className="max-w-xl text-base leading-relaxed text-bone/55">
+              <p className="max-w-xl text-base leading-relaxed text-bone/65">
                 Ojaskaraa Builders is based in Bharatpur, Chitwan with a branch office in Teku, Kathmandu, taking on
                 construction, civil engineering and design projects across both cities and beyond.
               </p>
@@ -34,7 +34,7 @@ export function AreasServed() {
                 <li key={area.name} className="border-b border-bone/10">
                   <Reveal delay={i * 0.04} className="flex items-baseline justify-between gap-4 py-4">
                     <span className="font-serif text-xl text-bone">{area.name}</span>
-                    <span className="text-right text-xs text-bone/40">{area.note}</span>
+                    <span className="text-right text-xs text-bone/65">{area.note}</span>
                   </Reveal>
                 </li>
               ))}
@@ -42,7 +42,7 @@ export function AreasServed() {
             <Reveal delay={0.2}>
               <Link
                 href="/faq"
-                className="mt-8 inline-flex items-center gap-2 text-sm text-bone/55 transition-colors duration-300 hover:text-gold-200"
+                className="mt-8 inline-flex items-center gap-2 text-sm text-bone/65 transition-colors duration-300 hover:text-gold-200"
               >
                 Have questions about building with us? Read our FAQ
                 <span aria-hidden="true">→</span>

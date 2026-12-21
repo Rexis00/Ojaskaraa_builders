@@ -28,7 +28,7 @@ export function GoogleRatingBadge({
 }) {
   return (
     <div
-      className={`inline-flex items-center gap-3 rounded-full border border-gold-700/30 bg-ink-900/60 px-5 py-2.5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] ${className}`}
+      className={`inline-flex items-center gap-2.5 whitespace-nowrap rounded-full border border-gold-700/30 bg-ink-900/60 px-4 sm:gap-3 sm:px-5 py-2.5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] ${className}`}
     >
       <GoogleG className="h-5 w-5 shrink-0" />
       <span className="h-5 w-px bg-gold-700/30" />
@@ -38,7 +38,7 @@ export function GoogleRatingBadge({
           <Star key={i} className={`h-3.5 w-3.5 ${i < Math.round(rating) ? "fill-gold-400" : "fill-white/15"}`} />
         ))}
       </span>
-      <span className="text-xs uppercase tracking-widest2 text-bone/60">{label}</span>
+      <span className="text-[11px] uppercase tracking-[0.12em] text-bone/65 sm:text-xs sm:tracking-widest2">{label}</span>
     </div>
   );
 }

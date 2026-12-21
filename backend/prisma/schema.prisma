@@ -251,3 +251,146 @@ model SiteSettings {
   tiktokUrl      String?
   whatsappUrl    String?
 }
+
+// ---------------------------------------------------------------------------
+// Client portal: each client signs in at /client and sees only their own home.
+// ---------------------------------------------------------------------------
+
+model Client {
+  id           String    @id @default(cuid())
+  name         String
+  username     String    @unique
+  passwordHash String
+  phone        String?
+  active       Boolean   @default(true)
+  // Raised on every password change, which signs out all older sessions.
+  sessionEpoch Int       @default(0)
+  lastSeenAt   DateTime?
+  homes        Home[]
+  createdAt    DateTime  @default(now())
+}
+
+model Home {
+  id         String         @id @default(cuid())
+  title      String
+  location   String?
+  startDate  DateTime?
+  targetDate DateTime?
+  finished   Boolean        @default(false)
+  client     Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clientId   String
+  stages     HomeStage[]
+  updates    HomeUpdate[]
+  payments   HomePayment[]
+  documents  HomeDocument[]
+  cameras    HomeCamera[]
+  messages   HomeMessage[]
+  createdAt  DateTime       @default(now())
+
+  @@index([clientId])
+}
+
+model HomeStage {
+  id      String       @id @default(cuid())
+  name    String
+  order   Int          @default(0)
+  status  String       @default("todo") // todo | doing | done
+  doneAt  DateTime?
+  home    Home         @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  homeId  String
+  updates HomeUpdate[]
+
+  @@index([homeId])
+}
+
+model HomeUpdate {
+  id        String      @id @default(cuid())
+  title     String
+  body      String?
+  date      DateTime    @default(now())
+  published Boolean     @default(false)
+  videoUrl  String?
+  home      Home        @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  homeId    String
+  stage     HomeStage?  @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  stageId   String?
+  photos    HomePhoto[]
+  createdAt DateTime    @default(now())
+
+  @@index([homeId, date])
+}
+
+// Photos and papers are kept in the database rather than as web files, so the
+// only way to open one is through a route that checks who is asking.
+model HomePhoto {
+  id       String     @id @default(cuid())
+  width    Int
+  height   Int
+  data     Bytes
+  thumb    Bytes
+  order    Int        @default(0)
+  update   HomeUpdate @relation(fields: [updateId], references: [id], onDelete: Cascade)
+  updateId String
+
+  @@index([updateId])
+}
+
+model HomePayment {
+  id      String    @id @default(cuid())
+  label   String
+  amount  Int
+  dueDate DateTime?
+  paidAt  DateTime?
+  order   Int       @default(0)
+  home    Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  homeId  String
+
+  @@index([homeId])
+}
+
+model HomeDocument {
+  id        String   @id @default(cuid())
+  name      String
+  mime      String
+  size      Int
+  data      Bytes
+  home      Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  homeId    String
+  createdAt DateTime @default(now())
+
+  @@index([homeId])
+}
+
+model HomeCamera {
+  id     String  @id @default(cuid())
+  name   String
+  kind   String  @default("app") // app: opened in the camera maker's app | embed: played on the page
+  url    String?
+  note   String?
+  order  Int     @default(0)
+  home   Home    @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  homeId String
+
+  @@index([homeId])
+}
+
+model HomeMessage {
+  id        String    @id @default(cuid())
+  from      String // client | team
+  body      String
+  readAt    DateTime?
+  home      Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  homeId    String
+  createdAt DateTime  @default(now())
+
+  @@index([homeId, createdAt])
+}
+
+// Wrong passwords, counted to slow down guessing on both logins.
+model LoginFailure {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}

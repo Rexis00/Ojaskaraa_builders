@@ -64,7 +64,7 @@ export function SocialIconRow({
     tiktok: tiktokUrl,
     whatsapp: whatsappUrl,
   };
-  const dim = size === "sm" ? "h-9 w-9" : "h-11 w-11";
+  const dim = "h-11 w-11";
   const iconSize = size === "sm" ? 16 : 18;
 
   return (
@@ -79,21 +79,8 @@ export function SocialIconRow({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={label}
-            className={`group relative flex ${dim} items-center justify-center border border-gold-600/40 text-bone/70 transition-all duration-300 hover:border-gold-300 hover:text-gold-200`}
+            className={`group relative flex ${dim} items-center justify-center rounded-full border border-bone/25 text-bone/80 transition-colors duration-500 hover:border-gold-200/70 hover:text-gold-200`}
           >
-            <svg className="absolute inset-0" viewBox="0 0 44 44">
-              <rect
-                x="6"
-                y="6"
-                width="32"
-                height="32"
-                transform="rotate(45 22 22)"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1"
-                className="text-gold-600/30 transition-colors duration-300 group-hover:text-gold-400/60"
-              />
-            </svg>
             <span className="relative">
               <SocialIcon platform={key} size={iconSize} />
             </span>

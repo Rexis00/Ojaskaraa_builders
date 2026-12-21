@@ -2,6 +2,7 @@ import Link from "next/link";
 import { NavIcon, type NavIconKey } from "@/components/admin/NavIcons";
 
 const sections: { href: string; label: string; icon: NavIconKey; description: string }[] = [
+  { href: "/admin/clients", label: "Client Homes", icon: "building", description: "Progress on each client’s home: updates, photos, payments and messages." },
   { href: "/admin/enquiries", label: "Enquiries", icon: "mail", description: "Messages people send through your Contact form." },
   { href: "/admin/hero", label: "Introduction Video", icon: "video", description: "The video visitors see first on your homepage." },
   { href: "/admin/projects", label: "Our Projects", icon: "grid", description: "The house and building designs organised by category." },

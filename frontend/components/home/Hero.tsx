@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/Button";
+import { Frame } from "@/components/ui/Frame";
 import { SplitText } from "@/components/motion/SplitText";
 
 const expo = [0.16, 1, 0.3, 1] as const;
@@ -133,7 +134,7 @@ export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideo
             transition={{ duration: 1.2, delay: 1.1, ease: expo }}
             className="mt-10 flex max-w-md flex-col gap-8"
           >
-            <p className="text-base leading-relaxed text-bone/55">
+            <p className="text-base leading-relaxed text-bone/65">
               Architecture, engineering, construction and interiors — carried by one team from the first drawing to the
               day you get the keys.
             </p>
@@ -151,11 +152,13 @@ export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideo
         {/* Framed, graded film */}
         <motion.div style={{ y: frameY }} className="relative lg:col-span-5">
           <motion.div
-            className="relative aspect-[4/3] w-full overflow-hidden bg-ink-900 sm:aspect-[4/5] lg:aspect-[3/4]"
+            className="group"
             initial={{ clipPath: "inset(100% 0% 0% 0%)" }}
-            animate={{ clipPath: revealed ? "inset(0% 0% 0% 0%)" : "inset(100% 0% 0% 0%)" }}
+            // Ends wider than the frame so its shadow isn't cut off.
+            animate={{ clipPath: revealed ? "inset(0% -10% -15% -10%)" : "inset(100% 0% 0% 0%)" }}
             transition={{ duration: 1.6, delay: 0.2, ease: curtain }}
           >
+            <Frame openingClassName="aspect-[4/3] w-full sm:aspect-[4/5] lg:aspect-[3/4]">
             <motion.div className="absolute -inset-y-[8%] inset-x-0" style={{ y: mediaY }}>
               <motion.div
                 className="h-full w-full"
@@ -190,12 +193,13 @@ export function Hero({ heroImage, heroVideoUrl }: { heroImage: string; heroVideo
             {/* Grade: lifted blacks, warm cast, soft fall-off to the base */}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/70 via-transparent to-ink-950/20" />
             <div className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: "linear-gradient(160deg, rgba(234,190,58,0.18), rgba(18,11,29,0.4))" }} />
+            </Frame>
           </motion.div>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: revealed ? 1 : 0 }}
             transition={{ duration: 1, delay: 1.4 }}
-            className="mt-4 flex justify-between font-mono text-[11px] uppercase tracking-[0.2em] text-bone/40"
+            className="mt-4 flex gap-8 font-mono text-[11px] uppercase tracking-[0.2em] text-bone/65"
           >
             <span>Bharatpur · Kathmandu</span>
             <span>Since 2013</span>

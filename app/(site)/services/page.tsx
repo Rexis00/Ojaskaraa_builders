@@ -1,53 +1,43 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { GoldLabel } from "@/components/ui/GoldLabel";
-import { Reveal } from "@/components/ui/Reveal";
-import { AmbientGlow } from "@/components/ui/AmbientGlow";
+import { pageMeta } from "@/lib/meta";
+import { written } from "@/lib/photos";
+import { PageCta } from "@/components/PageCta";
 import { ServicesFlow } from "@/components/ServicesFlow";
-import { PageTitle } from "@/components/ui/PageTitle";
+import { PageBody, PageIntro } from "@/components/ui/PageIntro";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Construction & Civil Engineering Services",
   description:
     "Civil engineering, architecture, structural design, construction and interior design services from Ojaskaraa Builders — end-to-end home and commercial building in Bharatpur, Chitwan and Kathmandu, Nepal.",
-  alternates: { canonical: "/services" },
-};
+  path: "/services",
+});
 
 export default async function ServicesPage() {
   const services = await prisma.service.findMany({
     where: { published: true, parentId: null },
     orderBy: { order: "asc" },
-    include: { children: { orderBy: { order: "asc" } } },
+    include: { children: { where: { published: true }, orderBy: { order: "asc" } } },
+  });
+  const step = (s: { id: string; title: string; description: string | null; image: string | null; mediaType: string }) => ({
+    id: s.id,
+    title: s.title,
+    description: written(s.description),
+    image: s.image,
+    mediaType: s.mediaType,
+    // One shape for every step keeps the two columns in rhythm.
+    ratio: 4 / 3,
   });
 
   return (
-    <div className="relative overflow-hidden bg-ink-950 pt-32 pb-28">
-      <AmbientGlow />
-      <div className="relative mx-auto max-w-4xl px-6 text-center md:px-10">
-        <Reveal>
-          <GoldLabel>Our Approach</GoldLabel>
-          <PageTitle text="The Journey Towards Your Dream Home" size="md" align="center" />
-        </Reveal>
-      </div>
-
-      <div className="relative mx-auto mt-28 max-w-5xl px-6 md:px-10">
-        <ServicesFlow
-          services={services.map((s) => ({
-            id: s.id,
-            title: s.title,
-            description: s.description,
-            image: s.image,
-            mediaType: s.mediaType,
-            children: s.children.map((c) => ({
-              id: c.id,
-              title: c.title,
-              description: c.description,
-              image: c.image,
-              mediaType: c.mediaType,
-            })),
-          }))}
-        />
-      </div>
-    </div>
+    <>
+      <PageBody>
+        <PageIntro label="Our Approach" title="The Journey Towards Your Dream Home" size="md" />
+        <div className="mt-16 md:mt-28">
+          <ServicesFlow services={services.map((s) => ({ ...step(s), children: s.children.map(step) }))} />
+        </div>
+      </PageBody>
+      <PageCta title="Take the first step" body="Tell us about your land, your needs and your budget. We will guide you through the rest." />
+    </>
   );
 }
