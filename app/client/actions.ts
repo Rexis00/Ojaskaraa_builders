@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { clientWrote } from "@/lib/homeAutomation";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -51,6 +52,9 @@ export async function setLang(lang: string) {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
   });
+  // Notifications follow the language too.
+  const client = await getClient();
+  if (client) await prisma.pushSubscription.updateMany({ where: { audience: "client", ownerId: client.id }, data: { lang: langOf(lang) } });
   revalidatePath("/client", "layout");
 }
 
@@ -91,6 +95,7 @@ export async function sendMessage(homeId: string, form: FormData): Promise<Outco
   if (recent >= 20) return { error: t.tooManyMessages };
 
   await prisma.homeMessage.create({ data: { homeId, from: "client", body } });
+  clientWrote(homeId, client.name, body);
   revalidatePath(`/client/${homeId}`);
   return { done: t.sent };
 }

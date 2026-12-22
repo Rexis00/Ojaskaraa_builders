@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { signOut } from "@/app/client/actions";
+import { SignOutButton } from "./SignOutButton";
 import { Icon } from "@/components/simple/Icon";
-import { buttonClass } from "@/components/simple/ui";
 import { LangSwitch } from "./LangSwitch";
 import { STRINGS, type Lang } from "./strings";
 
@@ -30,12 +29,7 @@ export function PortalHeader({ name, preview, lang }: { name: string; preview?: 
         <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
           <LangSwitch lang={lang} />
           {!preview && (
-            <form action={signOut}>
-              <button className={`${buttonClass("outline", true)} min-h-12 whitespace-nowrap px-3.5`}>
-                <Icon name="logout" className="h-5 w-5" />
-                <span>{t.signOut}</span>
-              </button>
-            </form>
+            <SignOutButton label={t.signOut} />
           )}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { newEnquiry } from "@/lib/homeAutomation";
 import { prisma } from "@/lib/prisma";
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Too many messages in a short time." }, { status: 429 });
     }
     await prisma.enquiry.create({ data: { name, email, phone: phone || null, message } });
+    newEnquiry(name, message);
   } catch (error) {
     console.error("Could not save an enquiry:", error);
     return NextResponse.json({ error: "Your message could not be sent." }, { status: 500 });

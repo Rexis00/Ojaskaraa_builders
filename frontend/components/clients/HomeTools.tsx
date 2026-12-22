@@ -111,10 +111,10 @@ export function DocumentUpload({ homeId }: { homeId: string }) {
         Name of the paper
         <input name="name" required maxLength={120} placeholder="Example: Approved naksa" className={field} />
       </label>
-      <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-plum-500/40 bg-paper px-4 py-3 text-base font-semibold text-plum-800 transition-colors hover:border-plum-700 focus-within:border-plum-700 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-gold-500">
+      <label className="flex min-h-14 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border-2 border-dashed border-plum-500/40 bg-paper px-4 py-3 text-base font-semibold text-plum-800 transition-colors hover:border-plum-700 focus-within:border-plum-700 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-gold-500">
         <Icon name="paper" className="h-6 w-6 shrink-0" />
         <span className="min-w-0 flex-1 truncate">{chosen ?? "Choose the file"}</span>
-        <span className="shrink-0 text-sm font-normal text-plum-500">PDF, JPG or PNG, up to 4 MB</span>
+        <span className="basis-full pl-9 text-sm font-normal text-plum-500 sm:basis-auto sm:pl-0">PDF, JPG or PNG, up to 4 MB</span>
         <input
           name="file"
           type="file"

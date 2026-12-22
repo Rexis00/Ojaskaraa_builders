@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { DEFAULT_STAGES, STAGE_STATUS, safeLink } from "@/lib/homes";
+import { stageFinished, teamReplied, updatePublished } from "@/lib/homeAutomation";
 import { prisma } from "@/lib/prisma";
 
 export type LoginDetails = { username: string; password: string };
@@ -94,12 +95,15 @@ export async function resetPassword(clientId: string): Promise<LoginDetails> {
     data: { passwordHash: await bcrypt.hash(password, 11), sessionEpoch: { increment: 1 } },
   });
   await prisma.loginFailure.deleteMany({ where: { key: `client:${client.username}` } });
+  // Phones signed in with the old password stop getting notifications.
+  await prisma.pushSubscription.deleteMany({ where: { audience: "client", ownerId: clientId } });
   return { username: client.username, password };
 }
 
 export async function setClientActive(clientId: string, homeId: string, active: boolean) {
   await requireUser();
   await prisma.client.update({ where: { id: clientId }, data: { active } });
+  if (!active) await prisma.pushSubscription.deleteMany({ where: { audience: "client", ownerId: clientId } });
   refresh(homeId);
 }
 
@@ -126,6 +130,7 @@ export async function deleteHome(homeId: string) {
   // The login goes with the client's last home.
   if (!(await prisma.home.count({ where: { clientId: home.clientId } }))) {
     await prisma.client.delete({ where: { id: home.clientId } });
+    await prisma.pushSubscription.deleteMany({ where: { audience: "client", ownerId: home.clientId } });
   }
   refresh();
   redirect("/admin/clients");
@@ -140,6 +145,7 @@ export async function setStageStatus(homeId: string, stageId: string, status: st
     where: { id: stageId, homeId },
     data: { status, doneAt: status === "done" ? new Date() : null },
   });
+  if (status === "done") await stageFinished(homeId, stageId);
   refresh(homeId);
 }
 
@@ -178,6 +184,7 @@ export async function moveStage(homeId: string, stageId: string, by: -1 | 1) {
 export async function deleteStage(homeId: string, stageId: string) {
   await requireUser();
   await prisma.homeStage.delete({ where: { id: stageId, homeId } });
+  await prisma.homePayment.updateMany({ where: { homeId, stageId }, data: { stageId: null } });
   refresh(homeId);
 }
 
@@ -205,6 +212,7 @@ export async function createUpdate(homeId: string, form: FormData): Promise<Resu
 export async function setUpdatePublished(homeId: string, updateId: string, published: boolean) {
   await requireUser();
   await prisma.homeUpdate.update({ where: { id: updateId, homeId }, data: { published } });
+  if (published) await updatePublished(homeId, updateId);
   refresh(homeId);
 }
 
@@ -222,7 +230,12 @@ export async function addPayment(homeId: string, form: FormData) {
   const amount = Math.round(Number(String(form.get("amount") ?? "").replace(/[,\s]/g, "")));
   if (!label || !Number.isFinite(amount) || amount <= 0 || amount > 2_000_000_000) return;
   const order = await prisma.homePayment.count({ where: { homeId } });
-  await prisma.homePayment.create({ data: { homeId, label, amount, dueDate: date(form, "dueDate"), order } });
+  const dueDate = date(form, "dueDate");
+  // "Due when this stage is finished", used only when no date is given.
+  const stageId = text(form, "stageId");
+  const stage = !dueDate && stageId ? await prisma.homeStage.findFirst({ where: { id: stageId, homeId } }) : null;
+  await prisma.homePayment.create({ data: { homeId, label, amount, dueDate, stageId: stage?.id ?? null, order } });
+  if (stage?.status === "done") await stageFinished(homeId, stage.id);
   refresh(homeId);
 }
 
@@ -276,6 +289,7 @@ export async function replyToClient(homeId: string, form: FormData) {
   const body = text(form, "body", 2000);
   if (!body) return;
   await prisma.homeMessage.create({ data: { homeId, from: "team", body } });
+  await teamReplied(homeId, body);
   await markMessagesRead(homeId);
 }
 

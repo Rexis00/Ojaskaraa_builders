@@ -12,6 +12,9 @@ export const DEFAULT_STAGES = [
   "Final checks and handover",
 ];
 
+/** A payment tied to a stage is due this many days after the stage is finished. */
+export const DAYS_TO_PAY = 7;
+
 export const STAGE_STATUS = { todo: "Not started", doing: "In progress", done: "Done" } as const;
 export type StageStatus = keyof typeof STAGE_STATUS;
 

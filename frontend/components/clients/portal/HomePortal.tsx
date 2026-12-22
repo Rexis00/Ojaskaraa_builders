@@ -8,6 +8,7 @@ import { LiveCamera } from "./LiveCamera";
 import { PortalHeader } from "./PortalHeader";
 import { dayIn, moneyIn, STRINGS, type Lang, type Strings } from "./strings";
 import { UpdatePhotos } from "./UpdatePhotos";
+import { AppPrompt } from "@/components/simple/AppPrompt";
 
 /** What the home page needs from the database. */
 export type PortalHome = {
@@ -16,7 +17,12 @@ export type PortalHome = {
   location: string | null;
   targetDate: Date | null;
   finished: boolean;
-  client: { name: string; username: string; lastSeenAt: Date | null; _count: { homes: number } };
+  client: {
+    name: string;
+    username: string;
+    lastSeenAt: Date | null;
+    _count: { homes: number };
+  };
   stages: { id: string; name: string; status: string; doneAt: Date | null }[];
   updates: {
     id: string;
@@ -27,9 +33,22 @@ export type PortalHome = {
     stage: { name: string } | null;
     photos: { id: string; width: number; height: number }[];
   }[];
-  payments: { id: string; label: string; amount: number; dueDate: Date | null; paidAt: Date | null }[];
+  payments: {
+    id: string;
+    label: string;
+    amount: number;
+    dueDate: Date | null;
+    paidAt: Date | null;
+    stageId?: string | null;
+  }[];
   documents: { id: string; name: string; createdAt: Date }[];
-  cameras: { id: string; name: string; kind: string; url: string | null; note: string | null }[];
+  cameras: {
+    id: string;
+    name: string;
+    kind: string;
+    url: string | null;
+    note: string | null;
+  }[];
   messages: { id: string; from: string; body: string; createdAt: Date }[];
 };
 
@@ -37,7 +56,12 @@ export type PortalHome = {
 const DUE_SOON_DAYS = 14;
 
 // Calendar days in Nepal, as "2026-12-22", so a payment due today is not yet late.
-const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu", year: "numeric", month: "2-digit", day: "2-digit" });
+const ymd = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kathmandu",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 const dayKey = (d: Date) => ymd.format(d);
 
 type PayState = "paid" | "late" | "due" | "open";
@@ -68,12 +92,29 @@ function Fact({ icon, tone, label, value }: { icon: IconName; tone: Tone; label:
 
 /** A camera note as numbered steps: one per line, or one per sentence if it is all on one line. */
 function stepsOf(note: string) {
-  const lines = note.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = note
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
   const parts = lines.length > 1 ? lines : note.split(/(?<=[.!?।])\s+/);
   return parts.map((p) => p.replace(/^(\d+[.)]|[-*•])\s*/, "").trim()).filter(Boolean);
 }
 
-function UpdateText({ update, t, lang }: { update: { title: string; body: string | null; videoUrl: string | null; date: Date; stage: { name: string } | null }; t: Strings; lang: "ne" | "en" }) {
+function UpdateText({
+  update,
+  t,
+  lang,
+}: {
+  update: {
+    title: string;
+    body: string | null;
+    videoUrl: string | null;
+    date: Date;
+    stage: { name: string } | null;
+  };
+  t: Strings;
+  lang: "ne" | "en";
+}) {
   return (
     <>
       <p className="flex items-start gap-2 text-base font-semibold text-plum-500">
@@ -91,7 +132,13 @@ function UpdateText({ update, t, lang }: { update: { title: string; body: string
   );
 }
 
-const TILE_COLS: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" };
+const TILE_COLS: Record<number, string> = {
+  2: "lg:grid-cols-2",
+  3: "lg:grid-cols-3",
+  4: "lg:grid-cols-4",
+  5: "lg:grid-cols-5",
+  6: "lg:grid-cols-6",
+};
 
 /**
  * A client's home, top to bottom: how far along it is and what needs them,
@@ -103,12 +150,15 @@ export function HomePortal({
   phone,
   preview,
   lang,
+  pushKey = null,
 }: {
   home: PortalHome;
   updateCount: number;
   phone: string | null | undefined;
   preview: boolean;
   lang: Lang;
+  /** Public key for phone notifications; without it only "Add to my phone" is offered. */
+  pushKey?: string | null;
 }) {
   const t = STRINGS[lang];
   const id = home.id;
@@ -142,7 +192,13 @@ export function HomePortal({
     m.from === "team" && (!lastFromClient || m.createdAt > lastFromClient) && (!seenBefore || m.createdAt > seenBefore);
   const newReplies = home.messages.filter(isNew).length;
 
-  const attention: { tone: Tone; icon: IconName; title: string; detail?: string; href: string }[] = [
+  const attention: {
+    tone: Tone;
+    icon: IconName;
+    title: string;
+    detail?: string;
+    href: string;
+  }[] = [
     ...late.map((p) => ({
       tone: "red" as Tone,
       icon: "alert" as IconName,
@@ -157,17 +213,52 @@ export function HomePortal({
       detail: `${p.label} · ${t.dueOn(day(p.dueDate!))}`,
       href: "#payments",
     })),
-    ...(newReplies ? [{ tone: "blue" as Tone, icon: "chat" as IconName, title: t.newReply, href: "#messages" }] : []),
+    ...(newReplies
+      ? [
+          {
+            tone: "blue" as Tone,
+            icon: "chat" as IconName,
+            title: t.newReply,
+            href: "#messages",
+          },
+        ]
+      : []),
   ];
 
   // Updates: the newest at the top, the rest further down.
   const [latest, ...older] = home.updates;
   const hiddenUpdates = updateCount - home.updates.length;
 
-  const tiles: { href: string; icon: IconName; label: string; sub?: { tone: Tone; text: string } }[] = [
-    { href: "#updates", icon: "photo" as IconName, label: t.tilePhotos, sub: updateCount ? { tone: "grey" as Tone, text: t.photosCount(updateCount) } : undefined, show: true },
-    { href: "#stages", icon: "steps" as IconName, label: t.tileSteps, sub: { tone: "green" as Tone, text: t.stepsCount(progress.done, progress.total) }, show: home.stages.length > 0 },
-    { href: "#camera", icon: "camera" as IconName, label: t.tileCamera, sub: { tone: "grey" as Tone, text: t.watchLiveShort }, show: home.cameras.length > 0 },
+  const tiles: {
+    href: string;
+    icon: IconName;
+    label: string;
+    sub?: { tone: Tone; text: string };
+  }[] = [
+    {
+      href: "#updates",
+      icon: "photo" as IconName,
+      label: t.tilePhotos,
+      sub: updateCount ? { tone: "grey" as Tone, text: t.photosCount(updateCount) } : undefined,
+      show: true,
+    },
+    {
+      href: "#stages",
+      icon: "steps" as IconName,
+      label: t.tileSteps,
+      sub: {
+        tone: "green" as Tone,
+        text: t.stepsCount(progress.done, progress.total),
+      },
+      show: home.stages.length > 0,
+    },
+    {
+      href: "#camera",
+      icon: "camera" as IconName,
+      label: t.tileCamera,
+      sub: { tone: "grey" as Tone, text: t.watchLiveShort },
+      show: home.cameras.length > 0,
+    },
     {
       href: "#payments",
       icon: "money" as IconName,
@@ -181,8 +272,20 @@ export function HomePortal({
             : undefined,
       show: home.payments.length > 0,
     },
-    { href: "#papers", icon: "paper" as IconName, label: t.tilePapers, sub: { tone: "grey" as Tone, text: t.papersCount(home.documents.length) }, show: home.documents.length > 0 },
-    { href: "#messages", icon: "chat" as IconName, label: t.tileAsk, sub: newReplies ? { tone: "blue" as Tone, text: t.newMessageShort } : undefined, show: true },
+    {
+      href: "#papers",
+      icon: "paper" as IconName,
+      label: t.tilePapers,
+      sub: { tone: "grey" as Tone, text: t.papersCount(home.documents.length) },
+      show: home.documents.length > 0,
+    },
+    {
+      href: "#messages",
+      icon: "chat" as IconName,
+      label: t.tileAsk,
+      sub: newReplies ? { tone: "blue" as Tone, text: t.newMessageShort } : undefined,
+      show: true,
+    },
   ].filter((tile) => tile.show);
 
   return (
@@ -200,7 +303,9 @@ export function HomePortal({
         <p className="text-plum-500">{t.hello(home.client.name)}</p>
         <h1
           className="mt-1 text-balance break-words text-4xl leading-[1.1] text-plum-900 sm:text-5xl"
-          style={{ fontFamily: "var(--font-serif), var(--font-deva), Georgia, serif" }}
+          style={{
+            fontFamily: "var(--font-serif), var(--font-deva), Georgia, serif",
+          }}
         >
           {home.title}
         </h1>
@@ -280,6 +385,12 @@ export function HomePortal({
           </div>
         </Card>
 
+        {!preview && (
+          <div className="mt-6">
+            <AppPrompt audience="client" publicKey={pushKey} text={t.app} />
+          </div>
+        )}
+
         {/* Latest update */}
         <Card id="updates" className="mt-6">
           <CardTitle icon="photo" title={t.latestTitle} />
@@ -343,8 +454,8 @@ export function HomePortal({
             {home.stages.length > 0 && (
               <Card id="stages" className="order-1 lg:order-none">
                 <CardTitle icon="steps" title={t.stagesTitle} note={t.stagesNote} />
-                <ol className="grid gap-2">
-                  {home.stages.map((s, i) => {
+                {(() => {
+                  const row = (s: PortalHome["stages"][number], i: number) => {
                     const look = STAGE_LOOK[s.status] ?? STAGE_LOOK.todo;
                     const current = s.status === "doing";
                     return (
@@ -376,8 +487,72 @@ export function HomePortal({
                         </div>
                       </li>
                     );
-                  })}
-                </ol>
+                  };
+                  // Finished steps at the start fold into one line, so the page stays short.
+                  const lead = home.stages.findIndex((s) => s.status !== "done");
+                  const folded = (lead === -1 ? home.stages.length : lead) >= 2 ? (lead === -1 ? home.stages.length : lead) : 0;
+                  return (
+                    <>
+                      {folded > 0 && (
+                        <details className="group mb-2.5 rounded-xl border-2 border-emerald-100 bg-emerald-50/50">
+                          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 font-semibold text-emerald-800 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold-500 [&::-webkit-details-marker]:hidden">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                              <Icon name="check" className="h-5 w-5" />
+                            </span>
+                            <span className="min-w-0 flex-1">{t.stepsFolded(folded)}</span>
+                            <svg
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                              className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                            >
+                              <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </summary>
+                          <ol className="grid gap-2 px-2 pb-2">{home.stages.slice(0, folded).map((s, i) => row(s, i))}</ol>
+                        </details>
+                      )}
+                      {(() => {
+                        // Stages far ahead fold away too: the page shows what is happening now and next.
+                        const rest = home.stages.slice(folded);
+                        let active = -1;
+                        rest.forEach((s, i) => {
+                          if (s.status !== "todo") active = i;
+                        });
+                        const show = Math.max(active + 2, 2);
+                        const cut = rest.length - show >= 2 ? show : rest.length;
+                        return (
+                          <>
+                            <ol className="grid gap-2">{rest.slice(0, cut).map((s, i) => row(s, folded + i))}</ol>
+                            {cut < rest.length && (
+                              <details className="group mt-2.5 rounded-xl border-2 border-line bg-white">
+                                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 font-semibold text-plum-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold-500 [&::-webkit-details-marker]:hidden">
+                                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-stone-300 bg-white text-stone-600">
+                                    <Icon name="steps" className="h-5 w-5" />
+                                  </span>
+                                  <span className="min-w-0 flex-1">{t.stepsLater(rest.length - cut)}</span>
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    aria-hidden="true"
+                                    className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth={2}
+                                  >
+                                    <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                                  </svg>
+                                </summary>
+                                <ol className="grid gap-2 px-2 pb-2">{rest.slice(cut).map((s, i) => row(s, folded + cut + i))}</ol>
+                              </details>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </>
+                  );
+                })()}
               </Card>
             )}
 
@@ -400,7 +575,9 @@ export function HomePortal({
                                 <ol className="mt-3 grid gap-3">
                                   {steps.map((step, i) => (
                                     <li key={i} className="flex items-start gap-3">
-                                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-plum-800 text-base font-bold text-white">{i + 1}</span>
+                                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-plum-800 text-base font-bold text-white">
+                                        {i + 1}
+                                      </span>
                                       <span className="min-w-0 break-words pt-1 text-plum-900">{step}</span>
                                     </li>
                                   ))}
@@ -467,7 +644,12 @@ export function HomePortal({
                     aria-valuetext={t.paidOf(money(paid), money(total))}
                     className="mt-3 h-4 overflow-hidden rounded-full bg-stone-200"
                   >
-                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${total ? Math.round((paid / total) * 100) : 0}%` }} />
+                    <div
+                      className="h-full rounded-full bg-emerald-500"
+                      style={{
+                        width: `${total ? Math.round((paid / total) * 100) : 0}%`,
+                      }}
+                    />
                   </div>
                   {total > paid && <p className="mt-2 text-plum-700">{t.leftToPay(money(total - paid))}</p>}
                 </div>
@@ -496,7 +678,9 @@ export function HomePortal({
                         )}
                         {p.state === "open" && (
                           <Pill tone="grey" icon="circle">
-                            {t.notPaidYet}
+                            {p.stageId && home.stages.some((s) => s.id === p.stageId)
+                              ? t.dueAfterStage(home.stages.find((s) => s.id === p.stageId)!.name)
+                              : t.notPaidYet}
                           </Pill>
                         )}
                       </div>
@@ -524,7 +708,9 @@ export function HomePortal({
                             <span className="font-semibold">{team ? t.brand : t.you}</span>
                             <span>· {day(m.createdAt)}</span>
                             {isNew(m) && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-600 px-2 py-0.5 text-xs font-bold text-white">{t.newBadge}</span>
+                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-600 px-2 py-0.5 text-xs font-bold text-white">
+                                {t.newBadge}
+                              </span>
                             )}
                           </p>
                         </div>
@@ -536,7 +722,11 @@ export function HomePortal({
                 <p className="rounded-xl bg-paper p-4 text-plum-700">{t.noMessages}</p>
               )}
               <div className="mt-5">
-                {preview ? <p className="rounded-xl border-2 border-dashed border-line p-4 text-plum-500">{t.previewNoForm}</p> : <MessageForm homeId={id} lang={lang} />}
+                {preview ? (
+                  <p className="rounded-xl border-2 border-dashed border-line p-4 text-plum-500">{t.previewNoForm}</p>
+                ) : (
+                  <MessageForm homeId={id} lang={lang} />
+                )}
               </div>
               {phone && (
                 <div className="mt-6 border-t border-line pt-5">

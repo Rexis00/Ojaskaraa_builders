@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AppPrompt, ADMIN_APP_TEXT } from "@/components/simple/AppPrompt";
+import { pushPublicKey } from "@/lib/push";
 import { checksFor, lastUpdateText, startOfToday, urgency, type Check, type HomeFacts } from "@/components/clients/attention";
 import { Icon, type IconName } from "@/components/simple/Icon";
 import { Badge, Button, ProgressRing, TONE, type Tone } from "@/components/simple/ui";
@@ -131,6 +133,10 @@ export default async function ClientsPage() {
         <Button href="/admin/clients/new" kind="gold" icon="plus">
           Add a client
         </Button>
+      </div>
+
+      <div className="mt-6">
+        <AppPrompt audience="admin" publicKey={pushPublicKey()} text={ADMIN_APP_TEXT} />
       </div>
 
       {homes.length === 0 ? (

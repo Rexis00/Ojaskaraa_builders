@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AppPrompt, ADMIN_APP_TEXT } from "@/components/simple/AppPrompt";
+import { pushPublicKey } from "@/lib/push";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { NavIcon, type NavIconKey } from "@/components/admin/NavIcons";
@@ -60,6 +62,10 @@ export default async function AdminHomePage() {
         </p>
         {user?.email && <p className="sr-only">Signed in as {user.email}</p>}
       </header>
+
+      <div className="-mt-4 mb-10">
+        <AppPrompt audience="admin" publicKey={pushPublicKey()} text={ADMIN_APP_TEXT} />
+      </div>
 
       <section aria-labelledby="every-day" className="mb-12">
         <GroupHeading id="every-day" title="Every day" note="Check these first." />

@@ -10,7 +10,7 @@ import { buttonClass, divider, field, hint, label, subhead } from "@/components/
 import { UpdateComposer } from "@/components/clients/UpdateComposer";
 import { Icon, type IconName } from "@/components/simple/Icon";
 import { Badge, Card, CardTitle, ProgressRing, STAGE_LOOK, TONE } from "@/components/simple/ui";
-import { formatDay, formatRs, progressOf } from "@/lib/homes";
+import { DAYS_TO_PAY, formatDay, formatRs, progressOf } from "@/lib/homes";
 import { prisma } from "@/lib/prisma";
 import {
   addHome,
@@ -32,13 +32,37 @@ import {
 const inputDate = (d: Date | null) => d?.toISOString().slice(0, 10) ?? "";
 
 /** A plain "more" disclosure for things that are rarely needed. */
+/** An "add" form: open while there is nothing yet, one tap away once there is. */
+function AddSection({ hasItems, title, children }: { hasItems: boolean; title: string; children: React.ReactNode }) {
+  if (hasItems) {
+    return (
+      <More title={title} icon="plus">
+        {children}
+      </More>
+    );
+  }
+  return (
+    <div>
+      <h3 className={subhead}>{title}</h3>
+      {children}
+    </div>
+  );
+}
+
 function More({ title, icon = "pencil", children }: { title: string; icon?: IconName; children: React.ReactNode }) {
   return (
     <details className={`group ${divider}`}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-xl text-base font-semibold text-plum-700 hover:text-plum-900 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold-500 [&::-webkit-details-marker]:hidden">
         <Icon name={icon} className="h-5 w-5" />
         {title}
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="ml-auto h-5 w-5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2}>
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          className="ml-auto h-5 w-5 transition-transform group-open:rotate-180"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
           <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </summary>
@@ -64,14 +88,27 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
   const home = await prisma.home.findUnique({
     where: { id },
     include: {
-      client: { include: { homes: { select: { id: true, title: true }, orderBy: { createdAt: "asc" } } } },
+      client: {
+        include: {
+          homes: {
+            select: { id: true, title: true },
+            orderBy: { createdAt: "asc" },
+          },
+        },
+      },
       stages: { orderBy: { order: "asc" } },
       updates: {
         orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-        include: { stage: { select: { name: true } }, photos: { select: { id: true }, orderBy: { order: "asc" } } },
+        include: {
+          stage: { select: { name: true } },
+          photos: { select: { id: true }, orderBy: { order: "asc" } },
+        },
       },
       payments: { orderBy: { order: "asc" } },
-      documents: { orderBy: { createdAt: "desc" }, select: { id: true, name: true, createdAt: true } },
+      documents: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, name: true, createdAt: true },
+      },
       cameras: { orderBy: { order: "asc" } },
       messages: { orderBy: { createdAt: "asc" } },
     },
@@ -81,6 +118,7 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
   const { client } = home;
   const first = client.name.split(" ")[0] || client.name;
   const progress = progressOf(home.stages);
+  const stageName = new Map(home.stages.map((s) => [s.id, s.name]));
   const paid = home.payments.filter((p) => p.paidAt).reduce((sum, p) => sum + p.amount, 0);
   const total = home.payments.reduce((sum, p) => sum + p.amount, 0);
   const unread = home.messages.filter((m) => m.from === "client" && !m.readAt).length;
@@ -157,11 +195,7 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
           <a href="#messages" className={`${buttonClass(unread ? "primary" : "outline")} w-full`}>
             <Icon name="chat" className="h-6 w-6" />
             <span>Messages</span>
-            {unread > 0 && (
-              <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-sm font-bold text-white">
-                {unread}
-              </span>
-            )}
+            {unread > 0 && <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-sm font-bold text-white">{unread}</span>}
           </a>
           <a href={`/client/${home.id}`} target="_blank" rel="noopener noreferrer" className={`${buttonClass("outline")} w-full`}>
             <Icon name="eye" className="h-6 w-6" />
@@ -265,7 +299,9 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
                   <li
                     key={m.id}
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-base ${
-                      team ? "ml-auto rounded-br-md bg-plum-800 text-white" : `rounded-bl-md bg-white text-plum-900 ring-1 ${isNew ? "ring-2 ring-red-300" : "ring-line"}`
+                      team
+                        ? "ml-auto rounded-br-md bg-plum-800 text-white"
+                        : `rounded-bl-md bg-white text-plum-900 ring-1 ${isNew ? "ring-2 ring-red-300" : "ring-line"}`
                     }`}
                   >
                     <p className="whitespace-pre-wrap break-words">{m.body}</p>
@@ -300,14 +336,18 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
         {/* Stages */}
         <Card id="stages">
           <CardTitle icon="steps" title="Work stages" note={`Change a stage and ${first}'s progress moves with it.`} />
-          <ol className="grid gap-2.5">
-            {home.stages.map((s, i) => {
+          {(() => {
+            const row = (s: (typeof home.stages)[number], i: number) => {
               const look = STAGE_LOOK[s.status] ?? STAGE_LOOK.todo;
               return (
                 <li
                   key={s.id}
                   className={`flex flex-col gap-3 rounded-xl border-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
-                    s.status === "doing" ? "border-amber-200 bg-amber-50/50" : s.status === "done" ? "border-emerald-100 bg-emerald-50/40" : "border-line bg-white"
+                    s.status === "doing"
+                      ? "border-amber-200 bg-amber-50/50"
+                      : s.status === "done"
+                        ? "border-emerald-100 bg-emerald-50/40"
+                        : "border-line bg-white"
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-3">
@@ -320,8 +360,72 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
                   <StageStatusSelect homeId={id} stage={s} />
                 </li>
               );
-            })}
-          </ol>
+            };
+            // Finished steps at the start fold into one line, so the page stays short.
+            const lead = home.stages.findIndex((s) => s.status !== "done");
+            const folded = (lead === -1 ? home.stages.length : lead) >= 2 ? (lead === -1 ? home.stages.length : lead) : 0;
+            return (
+              <>
+                {folded > 0 && (
+                  <details className="group mb-2.5 rounded-xl border-2 border-emerald-100 bg-emerald-50/50">
+                    <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 font-semibold text-emerald-800 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold-500 [&::-webkit-details-marker]:hidden">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                        <Icon name="check" className="h-5 w-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">{folded} stages done · tap to see them</span>
+                      <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                      >
+                        <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </summary>
+                    <ol className="grid gap-2.5 px-2 pb-2">{home.stages.slice(0, folded).map((s, i) => row(s, i))}</ol>
+                  </details>
+                )}
+                {(() => {
+                  // Stages far ahead fold away too: the page shows what is happening now and next.
+                  const rest = home.stages.slice(folded);
+                  let active = -1;
+                  rest.forEach((s, i) => {
+                    if (s.status !== "todo") active = i;
+                  });
+                  const show = Math.max(active + 2, 2);
+                  const cut = rest.length - show >= 2 ? show : rest.length;
+                  return (
+                    <>
+                      <ol className="grid gap-2.5">{rest.slice(0, cut).map((s, i) => row(s, folded + i))}</ol>
+                      {cut < rest.length && (
+                        <details className="group mt-2.5 rounded-xl border-2 border-line bg-white">
+                          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 font-semibold text-plum-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold-500 [&::-webkit-details-marker]:hidden">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-stone-300 bg-white text-stone-600">
+                              <Icon name="steps" className="h-5 w-5" />
+                            </span>
+                            <span className="min-w-0 flex-1">{rest.length - cut} more stages to come · tap to see them</span>
+                            <svg
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                              className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                            >
+                              <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </summary>
+                          <ol className="grid gap-2.5 px-2 pb-2">{rest.slice(cut).map((s, i) => row(s, folded + cut + i))}</ol>
+                        </details>
+                      )}
+                    </>
+                  );
+                })()}
+              </>
+            );
+          })()}
 
           <More title="Change, add or remove stages">
             <ul className="grid gap-4">
@@ -351,7 +455,11 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
                         <span aria-hidden="true">↓</span> Move down
                       </button>
                     </form>
-                    <ConfirmDeleteButton onDelete={deleteStage.bind(null, id, s.id)} confirmText={`Remove the stage “${s.name}”? Its updates stay.`} label="Remove" />
+                    <ConfirmDeleteButton
+                      onDelete={deleteStage.bind(null, id, s.id)}
+                      confirmText={`Remove the stage “${s.name}”? Its updates stay.`}
+                      label="Remove"
+                    />
                   </div>
                 </li>
               ))}
@@ -378,7 +486,12 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
                   {formatRs(paid)} paid of {formatRs(total)}
                 </p>
                 <div className="mt-2.5 h-3 overflow-hidden rounded-full bg-plum-100" aria-hidden="true">
-                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${total ? Math.round((paid / total) * 100) : 0}%` }} />
+                  <div
+                    className="h-full rounded-full bg-emerald-500"
+                    style={{
+                      width: `${total ? Math.round((paid / total) * 100) : 0}%`,
+                    }}
+                  />
                 </div>
               </div>
               <ul className="mt-4 grid gap-2.5">
@@ -405,6 +518,10 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
                             <Badge tone="grey" icon="clock">
                               Due {formatDay(p.dueDate)}
                             </Badge>
+                          ) : p.stageId && stageName.get(p.stageId) ? (
+                            <Badge tone="blue" icon="steps">
+                              Due {DAYS_TO_PAY} days after “{stageName.get(p.stageId)}” is done
+                            </Badge>
                           ) : (
                             <Badge tone="grey" icon="clock">
                               Not paid yet
@@ -422,8 +539,7 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
               </ul>
             </>
           )}
-          <div className={home.payments.length ? divider : ""}>
-            <h3 className={subhead}>Add a payment</h3>
+          <AddSection hasItems={home.payments.length > 0} title="Add a payment">
             <SaveForm action={addPayment.bind(null, id)} resetOnSuccess className="grid gap-4 sm:grid-cols-2">
               <label className={`${label} sm:col-span-2`}>
                 What it is for
@@ -437,11 +553,25 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
                 Due date
                 <input name="dueDate" type="date" className={field} />
               </label>
+              <label className={`${label} sm:col-span-2`}>
+                Or: due when a stage is finished
+                <select name="stageId" defaultValue="" className={field}>
+                  <option value="">No, use the date above</option>
+                  {home.stages.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      When “{s.name}” is done
+                    </option>
+                  ))}
+                </select>
+                <span className={`${hint} block font-normal`}>
+                  The payment then becomes due by itself {DAYS_TO_PAY} days after that stage is marked done, and {first} gets a notification.
+                </span>
+              </label>
               <div className="sm:col-span-2">
                 <SaveButton label="Add payment" />
               </div>
             </SaveForm>
-          </div>
+          </AddSection>
         </Card>
 
         {/* Papers */}
@@ -465,10 +595,9 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
               ))}
             </ul>
           )}
-          <div className={home.documents.length ? divider : ""}>
-            <h3 className={subhead}>Add a paper</h3>
+          <AddSection hasItems={home.documents.length > 0} title="Add a paper">
             <DocumentUpload homeId={id} />
-          </div>
+          </AddSection>
         </Card>
 
         {/* Cameras */}
@@ -494,10 +623,9 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
               ))}
             </ul>
           )}
-          <div className={home.cameras.length ? divider : ""}>
-            <h3 className={subhead}>{home.cameras.length ? "Add another camera" : "Add a camera"}</h3>
+          <AddSection hasItems={home.cameras.length > 0} title={home.cameras.length ? "Add another camera" : "Add a camera"}>
             <CameraForm homeId={id} />
-          </div>
+          </AddSection>
         </Card>
 
         {/* Past updates */}
@@ -506,7 +634,7 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
           {home.updates.length === 0 && <p className="rounded-xl bg-paper px-4 py-4 text-base text-plum-500">Nothing posted yet.</p>}
           <ul className="grid gap-3">
             {home.updates.map((u) => (
-              <li key={u.id} className={`rounded-xl border-2 p-4 ${u.published ? "border-line" : "border-amber-200 bg-amber-50/40"}`}>
+              <li key={u.id} className={`min-w-0 rounded-xl border-2 p-4 ${u.published ? "border-line" : "border-amber-200 bg-amber-50/40"}`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-lg font-semibold text-plum-900">{u.title}</p>
@@ -526,13 +654,22 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
                   <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                     {u.photos.map((p) => (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img key={p.id} src={`/api/home-file/thumb/${p.id}`} alt="" loading="lazy" className="h-20 w-24 shrink-0 rounded-lg object-cover ring-1 ring-line" />
+                      <img
+                        key={p.id}
+                        src={`/api/home-file/thumb/${p.id}`}
+                        alt=""
+                        loading="lazy"
+                        className="h-20 w-24 shrink-0 rounded-lg object-cover ring-1 ring-line"
+                      />
                     ))}
                   </div>
                 )}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <ShowUpdateButton homeId={id} id={u.id} published={u.published} />
-                  <ConfirmDeleteButton onDelete={deleteUpdate.bind(null, id, u.id)} confirmText={`Delete “${u.title}” and its photos? This cannot be undone.`} />
+                  <ConfirmDeleteButton
+                    onDelete={deleteUpdate.bind(null, id, u.id)}
+                    confirmText={`Delete “${u.title}” and its photos? This cannot be undone.`}
+                  />
                 </div>
               </li>
             ))}
@@ -548,39 +685,56 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
         {/* Details */}
         <Card id="details">
           <CardTitle icon="pencil" title="Home details" note="Name, place, dates and phone number." />
-          <SaveForm action={updateHome.bind(null, id)} className="grid gap-4 sm:grid-cols-2">
-            <label className={`${label} sm:col-span-2`}>
-              Name of the home
-              <input name="title" required maxLength={120} defaultValue={home.title} className={field} />
-            </label>
-            <label className={`${label} sm:col-span-2`}>
-              Location
-              <input name="location" maxLength={120} defaultValue={home.location ?? ""} className={field} />
-            </label>
-            <label className={label}>
-              Work started
-              <input name="startDate" type="date" defaultValue={inputDate(home.startDate)} className={field} />
-            </label>
-            <label className={label}>
-              Expected to finish
-              <input name="targetDate" type="date" defaultValue={inputDate(home.targetDate)} className={field} />
-            </label>
-            <label className={label}>
-              Client&rsquo;s name
-              <input name="name" required maxLength={120} defaultValue={client.name} className={field} />
-            </label>
-            <label className={label}>
-              WhatsApp number
-              <input name="phone" type="tel" maxLength={40} defaultValue={client.phone ?? ""} className={field} />
-            </label>
-            <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-paper px-4 text-base font-semibold text-plum-900 sm:col-span-2">
-              <input name="finished" type="checkbox" defaultChecked={home.finished} className="h-6 w-6 accent-[#3a2a52]" />
-              This home has been handed over
-            </label>
-            <div className="sm:col-span-2">
-              <SaveButton />
-            </div>
-          </SaveForm>
+          <dl className="grid gap-x-6 gap-y-3 rounded-xl bg-paper px-4 py-4 text-base sm:grid-cols-2">
+            {(
+              [
+                ["Location", home.location || "Not added"],
+                ["Work started", home.startDate ? formatDay(home.startDate) : "Not added"],
+                ["Expected to finish", home.targetDate ? formatDay(home.targetDate) : "Not added"],
+                ["WhatsApp", client.phone || "Not added"],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-sm text-plum-500">{k}</dt>
+                <dd className={`font-semibold ${v === "Not added" ? "text-plum-500" : "text-plum-900"}`}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <More title="Change these details" icon="pencil">
+            <SaveForm action={updateHome.bind(null, id)} className="grid gap-4 sm:grid-cols-2">
+              <label className={`${label} sm:col-span-2`}>
+                Name of the home
+                <input name="title" required maxLength={120} defaultValue={home.title} className={field} />
+              </label>
+              <label className={`${label} sm:col-span-2`}>
+                Location
+                <input name="location" maxLength={120} defaultValue={home.location ?? ""} className={field} />
+              </label>
+              <label className={label}>
+                Work started
+                <input name="startDate" type="date" defaultValue={inputDate(home.startDate)} className={field} />
+              </label>
+              <label className={label}>
+                Expected to finish
+                <input name="targetDate" type="date" defaultValue={inputDate(home.targetDate)} className={field} />
+              </label>
+              <label className={label}>
+                Client&rsquo;s name
+                <input name="name" required maxLength={120} defaultValue={client.name} className={field} />
+              </label>
+              <label className={label}>
+                WhatsApp number
+                <input name="phone" type="tel" maxLength={40} defaultValue={client.phone ?? ""} className={field} />
+              </label>
+              <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-paper px-4 text-base font-semibold text-plum-900 sm:col-span-2">
+                <input name="finished" type="checkbox" defaultChecked={home.finished} className="h-6 w-6 accent-[#3a2a52]" />
+                This home has been handed over
+              </label>
+              <div className="sm:col-span-2">
+                <SaveButton />
+              </div>
+            </SaveForm>
+          </More>
 
           <More title="Add another home, or delete this one" icon="plus">
             <form action={addHome.bind(null, client.id)} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">

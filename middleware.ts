@@ -10,7 +10,9 @@ export async function middleware(request: NextRequest) {
 
   const isLoginPage = pathname === "/admin/login";
   const isLoginApi = pathname === "/api/admin/auth/login";
-  if (isLoginPage || isLoginApi) {
+  // The admin app's home-screen icon (just the logo), which phones fetch before signing in.
+  const isAppIcon = /^\/admin\/apple-icon[\w.-]*$/.test(pathname);
+  if (isLoginPage || isLoginApi || isAppIcon) {
     return NextResponse.next();
   }
 

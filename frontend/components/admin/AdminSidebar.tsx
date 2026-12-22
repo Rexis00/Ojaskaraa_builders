@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { forgetThisPhone } from "@/components/simple/pushDevice";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { NavIcon, type NavIconKey } from "@/components/admin/NavIcons";
@@ -106,7 +107,7 @@ export function AdminSidebar({
         </button>
         <Link href="/admin" className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl ${focusRing}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-mark.png" alt="" className="h-9 w-9 shrink-0 object-contain" />
+          <img src="/logo-mark-160.png" alt="" className="h-9 w-9 shrink-0 object-contain" />
           <span className="truncate text-lg font-bold text-plum-900">{pageName}</span>
         </Link>
       </div>
@@ -121,7 +122,7 @@ export function AdminSidebar({
         <div className="flex items-center gap-3 border-b border-line px-5 py-5">
           <Link href="/admin" className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl ${focusRing}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-mark.png" alt="" className="h-11 w-11 shrink-0 object-contain" />
+            <img src="/logo-mark-160.png" alt="" className="h-11 w-11 shrink-0 object-contain" />
             <span className="min-w-0">
               <span className="block font-serif text-xl font-semibold leading-tight text-plum-900">Ojaskaraa</span>
               <span className="block truncate text-sm text-plum-500">{email}</span>
@@ -191,6 +192,7 @@ export function AdminSidebar({
             disabled={pending}
             onClick={() =>
               startTransition(async () => {
+                await forgetThisPhone("admin");
                 await fetch("/api/admin/auth/logout", { method: "POST" });
                 router.push("/admin/login");
                 router.refresh();

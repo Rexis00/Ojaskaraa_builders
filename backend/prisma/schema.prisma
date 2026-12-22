@@ -30,17 +30,17 @@ model Category {
 }
 
 model BuildingType {
-  id          String    @id @default(cuid())
+  id          String   @id @default(cuid())
   name        String
   slug        String
   description String?
-  order       Int       @default(0)
-  published   Boolean   @default(true)
-  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  order       Int      @default(0)
+  published   Boolean  @default(true)
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   categoryId  String
   designs     Design[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   @@unique([categoryId, slug])
 }
@@ -173,13 +173,13 @@ model Service {
 }
 
 model TeamMember {
-  id          String   @id @default(cuid())
+  id          String  @id @default(cuid())
   name        String
   role        String
   image       String?
   description String?
-  order       Int      @default(0)
-  published   Boolean  @default(true)
+  order       Int     @default(0)
+  published   Boolean @default(true)
 }
 
 model Testimonial {
@@ -198,13 +198,13 @@ model Testimonial {
 }
 
 model SocialPost {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   platform  String
   embedUrl  String
   thumbnail String?
   caption   String?
-  order     Int      @default(0)
-  published Boolean  @default(true)
+  order     Int     @default(0)
+  published Boolean @default(true)
 }
 
 model Enquiry {
@@ -231,25 +231,25 @@ model CostEstimatorRates {
 }
 
 model SiteSettings {
-  id             String  @id @default("singleton")
-  tagline        String?
-  introTitle     String?
-  introBody      String?
-  finalCtaTitle  String?
-  finalCtaBody   String?
-  heroVideoUrl   String?
-  phone          String?
-  phoneSecondary String?
-  email          String?
-  address        String?
-  locationPrimaryName   String?
-  locationPrimaryLabel  String?
-  locationSecondaryName String?
+  id                     String  @id @default("singleton")
+  tagline                String?
+  introTitle             String?
+  introBody              String?
+  finalCtaTitle          String?
+  finalCtaBody           String?
+  heroVideoUrl           String?
+  phone                  String?
+  phoneSecondary         String?
+  email                  String?
+  address                String?
+  locationPrimaryName    String?
+  locationPrimaryLabel   String?
+  locationSecondaryName  String?
   locationSecondaryLabel String?
-  instagramUrl   String?
-  facebookUrl    String?
-  tiktokUrl      String?
-  whatsappUrl    String?
+  instagramUrl           String?
+  facebookUrl            String?
+  tiktokUrl              String?
+  whatsappUrl            String?
 }
 
 // ---------------------------------------------------------------------------
@@ -304,18 +304,19 @@ model HomeStage {
 }
 
 model HomeUpdate {
-  id        String      @id @default(cuid())
-  title     String
-  body      String?
-  date      DateTime    @default(now())
-  published Boolean     @default(false)
-  videoUrl  String?
-  home      Home        @relation(fields: [homeId], references: [id], onDelete: Cascade)
-  homeId    String
-  stage     HomeStage?  @relation(fields: [stageId], references: [id], onDelete: SetNull)
-  stageId   String?
-  photos    HomePhoto[]
-  createdAt DateTime    @default(now())
+  id         String      @id @default(cuid())
+  title      String
+  body       String?
+  date       DateTime    @default(now())
+  published  Boolean     @default(false)
+  videoUrl   String?
+  notifiedAt DateTime? // when the client was told, so they are told once
+  home       Home        @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  homeId     String
+  stage      HomeStage?  @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  stageId    String?
+  photos     HomePhoto[]
+  createdAt  DateTime    @default(now())
 
   @@index([homeId, date])
 }
@@ -341,6 +342,7 @@ model HomePayment {
   amount  Int
   dueDate DateTime?
   paidAt  DateTime?
+  stageId String? // falls due by itself when this stage is finished
   order   Int       @default(0)
   home    Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
   homeId  String
@@ -393,4 +395,18 @@ model LoginFailure {
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
+}
+
+// A phone or computer that asked for notifications, for the owner (admin) or a client.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  audience  String // admin | client
+  ownerId   String // AdminUser.id or Client.id
+  lang      String   @default("en")
+  createdAt DateTime @default(now())
+
+  @@index([audience, ownerId])
 }

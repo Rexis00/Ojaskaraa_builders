@@ -46,7 +46,7 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-md">
         <div className="mb-6 flex flex-col items-center text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-mark.png" alt="" className="h-20 w-20 object-contain" />
+          <img src="/logo-mark-160.png" alt="" className="h-20 w-20 object-contain" />
           <h1 className="mt-4 font-serif text-4xl font-semibold text-plum-900">Welcome back</h1>
           <p className="mt-2 text-lg text-plum-500">Sign in to look after your website and your clients&rsquo; homes.</p>
         </div>

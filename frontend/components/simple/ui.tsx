@@ -75,7 +75,7 @@ export function Button({
 
 export function Card({ className = "", children, id }: { className?: string; children: React.ReactNode; id?: string }) {
   return (
-    <section id={id} className={`scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-[0_10px_30px_-22px_rgba(43,29,63,0.35)] sm:p-7 ${className}`}>
+    <section id={id} className={`min-w-0 scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-[0_10px_30px_-22px_rgba(43,29,63,0.35)] sm:p-7 ${className}`}>
       {children}
     </section>
   );

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Manrope } from "next/font/google";
 import "../globals.css";
 
@@ -17,7 +17,12 @@ const sans = Manrope({
 export const metadata: Metadata = {
   title: "Admin — Ojaskaraa Builders",
   robots: { index: false, follow: false },
+  // It installs on the phone as its own app.
+  manifest: "/admin.webmanifest",
+  appleWebApp: { capable: true, title: "Ojas Admin", statusBarStyle: "default" },
 };
+
+export const viewport: Viewport = { themeColor: "#faf6ee" };
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (

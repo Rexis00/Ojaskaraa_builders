@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { HomePortal } from "@/components/clients/portal/HomePortal";
+import { pushPublicKey } from "@/lib/push";
 import { getLang } from "@/components/clients/portal/lang";
 import { getSessionUser } from "@/lib/auth";
 import { getClient } from "@/lib/clientAuth";
@@ -58,5 +59,5 @@ export default async function ClientHomePage({
     await prisma.client.update({ where: { id: client.id }, data: { lastSeenAt: new Date() } });
   }
 
-  return <HomePortal home={home} updateCount={updateCount} phone={settings?.phone} preview={preview} lang={lang} />;
+  return <HomePortal home={home} updateCount={updateCount} phone={settings?.phone} preview={preview} lang={lang} pushKey={pushPublicKey()} />;
 }
