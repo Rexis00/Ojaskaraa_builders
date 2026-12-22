@@ -3,10 +3,13 @@ import { notFound } from "next/navigation";
 import { ConfirmDeleteButton } from "@/components/admin/ConfirmDeleteButton";
 import { SaveButton } from "@/components/admin/SaveButton";
 import { SaveForm } from "@/components/admin/SaveForm";
+import { checksFor, kathmanduToday, lastUpdateText, startOfToday } from "@/components/clients/attention";
 import { ClientLoginCard } from "@/components/clients/ClientLoginCard";
 import { CameraForm, DocumentUpload, PaidButton, ShowUpdateButton, StageStatusSelect } from "@/components/clients/HomeTools";
-import { card, danger, field, labelText, quiet } from "@/components/clients/styles";
+import { buttonClass, divider, field, hint, label, subhead } from "@/components/clients/styles";
 import { UpdateComposer } from "@/components/clients/UpdateComposer";
+import { Icon, type IconName } from "@/components/simple/Icon";
+import { Badge, Card, CardTitle, ProgressRing, STAGE_LOOK, TONE } from "@/components/simple/ui";
 import { formatDay, formatRs, progressOf } from "@/lib/homes";
 import { prisma } from "@/lib/prisma";
 import {
@@ -27,17 +30,34 @@ import {
 } from "../actions";
 
 const inputDate = (d: Date | null) => d?.toISOString().slice(0, 10) ?? "";
-const kathmanduToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date());
 
-function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }) {
+/** A plain "more" disclosure for things that are rarely needed. */
+function More({ title, icon = "pencil", children }: { title: string; icon?: IconName; children: React.ReactNode }) {
   return (
-    <section id={id} className={`${card} scroll-mt-20`}>
-      <h2 className="text-base font-semibold">{title}</h2>
-      {note && <p className="mt-1 text-sm text-bone/60">{note}</p>}
-      <div className="mt-4">{children}</div>
-    </section>
+    <details className={`group ${divider}`}>
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-xl text-base font-semibold text-plum-700 hover:text-plum-900 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold-500 [&::-webkit-details-marker]:hidden">
+        <Icon name={icon} className="h-5 w-5" />
+        {title}
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="ml-auto h-5 w-5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2}>
+          <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </summary>
+      <div className="pt-4">{children}</div>
+    </details>
   );
 }
+
+const JUMPS: { id: string; icon: IconName; text: string }[] = [
+  { id: "update", icon: "camera", text: "Update" },
+  { id: "messages", icon: "chat", text: "Messages" },
+  { id: "stages", icon: "steps", text: "Stages" },
+  { id: "payments", icon: "money", text: "Payments" },
+  { id: "papers", icon: "paper", text: "Papers" },
+  { id: "cameras", icon: "camera", text: "Camera" },
+  { id: "updates", icon: "photo", text: "Past updates" },
+  { id: "login", icon: "key", text: "Login" },
+  { id: "details", icon: "pencil", text: "Details" },
+];
 
 export default async function ManageHomePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -59,272 +79,531 @@ export default async function ManageHomePage({ params }: { params: Promise<{ id:
   if (!home) notFound();
 
   const { client } = home;
+  const first = client.name.split(" ")[0] || client.name;
   const progress = progressOf(home.stages);
   const paid = home.payments.filter((p) => p.paidAt).reduce((sum, p) => sum + p.amount, 0);
   const total = home.payments.reduce((sum, p) => sum + p.amount, 0);
   const unread = home.messages.filter((m) => m.from === "client" && !m.readAt).length;
+  const today = startOfToday();
+  const isOverdue = (p: { paidAt: Date | null; dueDate: Date | null }) => !p.paidAt && !!p.dueDate && p.dueDate < today;
+  const lastPublished = home.updates.find((u) => u.published)?.date ?? null;
+  const checks = checksFor(
+    {
+      id,
+      finished: home.finished,
+      targetDate: home.targetDate,
+      lastUpdate: lastPublished,
+      unread,
+      overdue: home.payments.filter(isOverdue),
+      client,
+      cameras: home.cameras.length,
+    },
+    formatRs,
+  );
+  const last = lastUpdateText(lastPublished);
 
   return (
-    <div className="max-w-6xl">
-      <Link href="/admin/clients" className="text-sm text-bone/60 hover:text-gold-200">
-        ← Client Homes
+    <div className="mx-auto max-w-[760px] text-plum-900">
+      <Link
+        href="/admin/clients"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg text-base font-semibold text-plum-700 hover:text-plum-900 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold-500"
+      >
+        <Icon name="back" className="h-5 w-5" />
+        All client homes
       </Link>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl text-gold-metal">{home.title}</h1>
-          <p className="mt-1 text-sm text-bone/65">
-            {[client.name, home.location].filter(Boolean).join(" · ")} · {progress.done} of {progress.total} stages done
-          </p>
+
+      {/* Header */}
+      <header className="mt-2 rounded-3xl border border-line bg-white p-5 shadow-[0_14px_40px_-26px_rgba(43,29,63,0.45)] sm:p-7">
+        <div className="flex flex-col-reverse gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl leading-tight text-plum-900 sm:text-4xl">{home.title}</h1>
+            <p className="mt-2 flex items-center gap-2 text-lg text-plum-700">
+              <Icon name="user" className="h-5 w-5 shrink-0" />
+              {client.name}
+            </p>
+            {home.location && (
+              <p className="mt-1 flex items-center gap-2 text-lg text-plum-500">
+                <Icon name="home" className="h-5 w-5 shrink-0" />
+                {home.location}
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {home.finished ? (
+                <Badge tone="blue" icon="home">
+                  Handed over
+                </Badge>
+              ) : (
+                <>
+                  {progress.now && (
+                    <Badge tone="amber" icon="clock">
+                      Now: {progress.now}
+                    </Badge>
+                  )}
+                  <Badge tone={last.tone} icon="camera">
+                    {last.text}
+                  </Badge>
+                </>
+              )}
+            </div>
+          </div>
+          <ProgressRing percent={progress.bar} size={132} label={`${progress.done} of ${progress.total} done`} />
         </div>
-        <a href={`/client/${home.id}`} target="_blank" rel="noopener noreferrer" className={quiet}>
-          See what the client sees
-        </a>
-      </div>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <a href="#update" className={`${buttonClass("gold")} w-full !min-h-16 text-xl sm:col-span-2`}>
+            <Icon name="camera" className="h-6 w-6" />
+            <span>Post today&rsquo;s update</span>
+          </a>
+          <a href="#messages" className={`${buttonClass(unread ? "primary" : "outline")} w-full`}>
+            <Icon name="chat" className="h-6 w-6" />
+            <span>Messages</span>
+            {unread > 0 && (
+              <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-sm font-bold text-white">
+                {unread}
+              </span>
+            )}
+          </a>
+          <a href={`/client/${home.id}`} target="_blank" rel="noopener noreferrer" className={`${buttonClass("outline")} w-full`}>
+            <Icon name="eye" className="h-6 w-6" />
+            <span>See what the client sees</span>
+          </a>
+        </div>
+      </header>
+
       {client.homes.length > 1 && (
-        <nav aria-label="This client’s homes" className="mt-4 flex flex-wrap gap-2">
+        <nav aria-label="This client’s homes" className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-base text-plum-500">{first}&rsquo;s homes:</span>
           {client.homes.map((h) => (
-            <Link key={h.id} href={`/admin/clients/${h.id}`} aria-current={h.id === id ? "page" : undefined} className={`${quiet} ${h.id === id ? "border-gold-400/60 text-gold-200" : ""}`}>
+            <Link
+              key={h.id}
+              href={`/admin/clients/${h.id}`}
+              aria-current={h.id === id ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 text-base font-semibold ${
+                h.id === id ? "border-plum-800 bg-plum-800 text-white" : "border-line bg-white text-plum-800 hover:border-plum-700"
+              }`}
+            >
               {h.title}
             </Link>
           ))}
         </nav>
       )}
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
-        <div className="grid gap-5">
-          <Section id="update" title="Post an update" note="The client sees it once all the photos have arrived.">
-            <UpdateComposer homeId={id} stages={home.stages} client={client} today={kathmanduToday()} />
-          </Section>
-
-          <Section id="messages" title={unread ? `Messages (${unread} new)` : "Messages"}>
-            {home.messages.length === 0 ? (
-              <p className="text-sm text-bone/60">No messages yet. The client can ask questions from their page.</p>
-            ) : (
-              <ol className="max-h-96 space-y-3 overflow-y-auto pr-1">
-                {home.messages.map((m) => (
-                  <li key={m.id} className={`max-w-[85%] rounded-lg px-4 py-3 text-sm ${m.from === "team" ? "ml-auto bg-gold-400/10" : "bg-white/[0.06]"}`}>
-                    <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                    <p className="mt-1.5 text-xs text-bone/55">
-                      {m.from === "team" ? "You" : client.name} · {formatDay(m.createdAt)}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <SaveForm action={replyToClient.bind(null, id)} resetOnSuccess className="mt-4 grid gap-3">
-              <textarea name="body" required rows={2} maxLength={2000} aria-label="Your message" placeholder={`Write to ${client.name}`} className={field} />
-              <div>
-                <SaveButton label="Send" />
-              </div>
-            </SaveForm>
-            {unread > 0 && (
-              <form action={markMessagesRead.bind(null, id)} className="mt-3">
-                <button className={quiet}>Mark as read without replying</button>
-              </form>
-            )}
-          </Section>
-
-          <Section id="updates" title="Past updates">
-            {home.updates.length === 0 && <p className="text-sm text-bone/60">Nothing posted yet.</p>}
-            <ul className="divide-y divide-white/10">
-              {home.updates.map((u) => (
-                <li key={u.id} className="py-4 first:pt-0 last:pb-0">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-medium">
-                        {u.title}
-                        {!u.published && <span className="ml-2 text-xs text-amber-300">Hidden</span>}
-                      </p>
-                      <p className="mt-1 text-xs text-bone/60">{[formatDay(u.date), u.stage?.name].filter(Boolean).join(" · ")}</p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <ShowUpdateButton homeId={id} id={u.id} published={u.published} />
-                      <ConfirmDeleteButton onDelete={deleteUpdate.bind(null, id, u.id)} confirmText={`Delete “${u.title}” and its photos? This cannot be undone.`} className={danger} />
-                    </div>
-                  </div>
-                  {u.photos.length > 0 && (
-                    <div className="mt-3 flex gap-2 overflow-x-auto">
-                      {u.photos.map((p) => (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img key={p.id} src={`/api/home-file/thumb/${p.id}`} alt="" loading="lazy" className="h-16 w-20 shrink-0 rounded object-cover" />
-                      ))}
-                    </div>
-                  )}
+      {/* To check */}
+      <section aria-labelledby="to-check" className="mt-5">
+        {checks.length === 0 ? (
+          <div className="flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <Icon name="check" className="h-6 w-6" />
+            </span>
+            <div>
+              <h2 id="to-check" className="text-lg font-bold text-emerald-800">
+                All good
+              </h2>
+              <p className="text-base text-emerald-800">Nothing to check on this home right now.</p>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-line bg-white p-5 sm:p-6">
+            <h2 id="to-check" className="text-xl font-bold text-plum-900">
+              To check
+            </h2>
+            <ul className="mt-3 grid gap-2.5">
+              {checks.map((c) => (
+                <li key={c.key} className={`flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 ${TONE[c.tone].soft}`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${TONE[c.tone].strong}`}>
+                    <Icon name={c.icon} className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-base font-semibold">{c.text}</span>
+                  <a href={`#${c.section}`} className={`${buttonClass("outline", true)} ml-auto`}>
+                    {c.fix}
+                    <Icon name="arrow" className="h-4 w-4" />
+                  </a>
                 </li>
               ))}
             </ul>
-          </Section>
-        </div>
+          </div>
+        )}
+      </section>
 
-        <div className="grid gap-5">
-          <Section id="stages" title="Stages" note="Change a status and the client’s progress moves with it.">
-            <ol className="divide-y divide-white/10">
+      {/* Jump to a section */}
+      <nav aria-label="Parts of this page" className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
+        {JUMPS.map((j) => (
+          <a
+            key={j.id}
+            href={`#${j.id}`}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-base font-medium text-plum-800 hover:border-plum-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold-500"
+          >
+            <Icon name={j.icon} className="h-4 w-4" />
+            {j.text}
+          </a>
+        ))}
+      </nav>
+
+      <div className="mt-5 grid gap-5">
+        {/* Post an update */}
+        <Card id="update" className="border-2 border-gold-300">
+          <CardTitle icon="camera" title="Post an update" note={`Photos and one line about today’s work. ${first} sees it on their page.`} />
+          <UpdateComposer homeId={id} stages={home.stages} client={client} today={kathmanduToday()} />
+        </Card>
+
+        {/* Messages */}
+        <Card id="messages">
+          <CardTitle
+            icon="chat"
+            tone={unread ? "red" : "plum"}
+            title={unread ? `Messages (${unread} new)` : "Messages"}
+            note={`Questions from ${first}. Your reply shows on their page.`}
+          />
+          {home.messages.length === 0 ? (
+            <p className="rounded-xl bg-paper px-4 py-4 text-base text-plum-500">No messages yet. {first} can ask questions from their page.</p>
+          ) : (
+            <ol className="max-h-[28rem] space-y-3 overflow-y-auto rounded-xl bg-paper p-3 sm:p-4">
+              {home.messages.map((m) => {
+                const team = m.from === "team";
+                const isNew = !team && !m.readAt;
+                return (
+                  <li
+                    key={m.id}
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-base ${
+                      team ? "ml-auto rounded-br-md bg-plum-800 text-white" : `rounded-bl-md bg-white text-plum-900 ring-1 ${isNew ? "ring-2 ring-red-300" : "ring-line"}`
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                    <p className={`mt-1.5 text-sm ${team ? "text-white/75" : "text-plum-500"}`}>
+                      {team ? "You" : client.name} · {formatDay(m.createdAt)}
+                      {isNew && <span className="ml-2 font-semibold text-red-700">New</span>}
+                    </p>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <SaveForm action={replyToClient.bind(null, id)} resetOnSuccess className="mt-4 grid gap-3">
+            <label className={label}>
+              Your reply
+              <textarea name="body" required rows={3} maxLength={2000} placeholder={`Write to ${first}`} className={field} />
+            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <SaveButton label="Send" />
+            </div>
+          </SaveForm>
+          {unread > 0 && (
+            <form action={markMessagesRead.bind(null, id)} className="mt-3">
+              <button className={buttonClass("outline", true)}>
+                <Icon name="check" className="h-5 w-5" />
+                Mark as read without replying
+              </button>
+            </form>
+          )}
+        </Card>
+
+        {/* Stages */}
+        <Card id="stages">
+          <CardTitle icon="steps" title="Work stages" note={`Change a stage and ${first}'s progress moves with it.`} />
+          <ol className="grid gap-2.5">
+            {home.stages.map((s, i) => {
+              const look = STAGE_LOOK[s.status] ?? STAGE_LOOK.todo;
+              return (
+                <li
+                  key={s.id}
+                  className={`flex flex-col gap-3 rounded-xl border-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
+                    s.status === "doing" ? "border-amber-200 bg-amber-50/50" : s.status === "done" ? "border-emerald-100 bg-emerald-50/40" : "border-line bg-white"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${TONE[look.tone].soft}`}>{i + 1}</span>
+                    <span className="min-w-0">
+                      <span className="block text-lg font-semibold leading-snug text-plum-900">{s.name}</span>
+                      {s.status === "done" && s.doneAt && <span className="block text-sm text-plum-500">Finished {formatDay(s.doneAt)}</span>}
+                    </span>
+                  </span>
+                  <StageStatusSelect homeId={id} stage={s} />
+                </li>
+              );
+            })}
+          </ol>
+
+          <More title="Change, add or remove stages">
+            <ul className="grid gap-4">
               {home.stages.map((s, i) => (
-                <li key={s.id} className="py-2.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 text-sm">{s.name}</span>
-                    <StageStatusSelect homeId={id} stage={s} />
-                  </div>
-                  <details className="text-xs text-bone/60">
-                    <summary className="inline-block cursor-pointer py-1 hover:text-gold-200">Edit</summary>
-                    <div className="flex flex-wrap items-center gap-2 pb-2 pt-1">
-                      <SaveForm action={editStage.bind(null, id, s.id)} className="flex w-full flex-wrap items-end gap-2">
-                        <input name="name" defaultValue={s.name} required maxLength={80} aria-label="Stage name" className={`${field} !mt-0`} />
-                        {s.status === "done" && (
-                          <label className={labelText}>
-                            Finished on
-                            <input name="doneAt" type="date" defaultValue={inputDate(s.doneAt)} className={field} />
-                          </label>
-                        )}
-                        <SaveButton />
-                      </SaveForm>
-                      <form className="flex gap-1">
-                        <button formAction={moveStage.bind(null, id, s.id, -1)} disabled={i === 0} aria-label={`Move ${s.name} up`} className={quiet}>
-                          ↑
-                        </button>
-                        <button formAction={moveStage.bind(null, id, s.id, 1)} disabled={i === home.stages.length - 1} aria-label={`Move ${s.name} down`} className={quiet}>
-                          ↓
-                        </button>
-                      </form>
-                      <ConfirmDeleteButton onDelete={deleteStage.bind(null, id, s.id)} confirmText={`Remove the stage “${s.name}”? Its updates stay.`} label="Remove" className={danger} />
+                <li key={s.id} className="rounded-xl border border-line p-4">
+                  <SaveForm action={editStage.bind(null, id, s.id)} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                    <label className={label}>
+                      Stage {i + 1}
+                      <input name="name" defaultValue={s.name} required maxLength={80} className={field} />
+                    </label>
+                    {s.status === "done" && (
+                      <label className={label}>
+                        Finished on
+                        <input name="doneAt" type="date" defaultValue={inputDate(s.doneAt)} className={field} />
+                      </label>
+                    )}
+                    <div className="sm:col-span-2">
+                      <SaveButton />
                     </div>
-                  </details>
+                  </SaveForm>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <form className="flex gap-2">
+                      <button formAction={moveStage.bind(null, id, s.id, -1)} disabled={i === 0} className={buttonClass("outline", true)}>
+                        <span aria-hidden="true">↑</span> Move up
+                      </button>
+                      <button formAction={moveStage.bind(null, id, s.id, 1)} disabled={i === home.stages.length - 1} className={buttonClass("outline", true)}>
+                        <span aria-hidden="true">↓</span> Move down
+                      </button>
+                    </form>
+                    <ConfirmDeleteButton onDelete={deleteStage.bind(null, id, s.id)} confirmText={`Remove the stage “${s.name}”? Its updates stay.`} label="Remove" />
+                  </div>
                 </li>
               ))}
-            </ol>
-            <SaveForm action={addStage.bind(null, id)} resetOnSuccess className="mt-4 flex items-center gap-2">
-              <input name="name" required maxLength={80} aria-label="New stage" placeholder="Add a stage" className={`${field} !mt-0`} />
-              <SaveButton label="Add" />
+            </ul>
+            <SaveForm action={addStage.bind(null, id)} resetOnSuccess className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+              <label className={label}>
+                New stage
+                <input name="name" required maxLength={80} placeholder="Example: Boundary wall" className={field} />
+              </label>
+              <div>
+                <SaveButton label="Add" />
+              </div>
             </SaveForm>
-          </Section>
+          </More>
+        </Card>
 
-          <Section id="payments" title="Payments" note="A shared record only. No money moves through the site.">
-            {home.payments.length > 0 && (
-              <>
-                <p className="text-sm text-bone/75">
+        {/* Payments */}
+        <Card id="payments">
+          <CardTitle icon="money" title="Payments" note="A shared record only. No money moves through the site." />
+          {home.payments.length > 0 && (
+            <>
+              <div className="rounded-xl bg-paper px-4 py-4">
+                <p className="text-lg font-bold text-plum-900">
                   {formatRs(paid)} paid of {formatRs(total)}
                 </p>
-                <ul className="mt-3 divide-y divide-white/10">
-                  {home.payments.map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                      <span>
-                        {p.label}
-                        <span className="block text-xs text-bone/60">
-                          {formatRs(p.amount)}
-                          {p.paidAt ? ` · paid ${formatDay(p.paidAt)}` : p.dueDate ? ` · due ${formatDay(p.dueDate)}` : ""}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-1">
+                <div className="mt-2.5 h-3 overflow-hidden rounded-full bg-plum-100" aria-hidden="true">
+                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${total ? Math.round((paid / total) * 100) : 0}%` }} />
+                </div>
+              </div>
+              <ul className="mt-4 grid gap-2.5">
+                {home.payments.map((p) => {
+                  const late = isOverdue(p);
+                  return (
+                    <li
+                      key={p.id}
+                      className={`flex flex-wrap items-center gap-3 rounded-xl border-2 px-4 py-3 ${late ? "border-red-200 bg-red-50/50" : p.paidAt ? "border-emerald-100" : "border-line"}`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-lg font-semibold text-plum-900">{p.label}</p>
+                        <p className="text-base text-plum-700">{formatRs(p.amount)}</p>
+                        <div className="mt-1.5">
+                          {p.paidAt ? (
+                            <Badge tone="green" icon="check">
+                              Paid {formatDay(p.paidAt)}
+                            </Badge>
+                          ) : late ? (
+                            <Badge tone="red" icon="alert">
+                              Overdue since {formatDay(p.dueDate!)}
+                            </Badge>
+                          ) : p.dueDate ? (
+                            <Badge tone="grey" icon="clock">
+                              Due {formatDay(p.dueDate)}
+                            </Badge>
+                          ) : (
+                            <Badge tone="grey" icon="clock">
+                              Not paid yet
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
                         <PaidButton homeId={id} id={p.id} paid={!!p.paidAt} />
-                        <ConfirmDeleteButton onDelete={deletePayment.bind(null, id, p.id)} className={danger} />
-                      </span>
+                        <ConfirmDeleteButton onDelete={deletePayment.bind(null, id, p.id)} confirmText={`Delete the payment “${p.label}”?`} />
+                      </div>
                     </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <SaveForm action={addPayment.bind(null, id)} resetOnSuccess className="mt-4 grid grid-cols-2 gap-3">
-              <label className={`${labelText} col-span-2`}>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+          <div className={home.payments.length ? divider : ""}>
+            <h3 className={subhead}>Add a payment</h3>
+            <SaveForm action={addPayment.bind(null, id)} resetOnSuccess className="grid gap-4 sm:grid-cols-2">
+              <label className={`${label} sm:col-span-2`}>
                 What it is for
                 <input name="label" required maxLength={120} placeholder="Example: After foundation" className={field} />
               </label>
-              <label className={labelText}>
+              <label className={label}>
                 Amount (Rs.)
-                <input name="amount" required inputMode="numeric" pattern="[0-9, ]+" className={field} />
+                <input name="amount" required inputMode="numeric" pattern="[0-9, ]+" placeholder="500000" className={field} />
               </label>
-              <label className={labelText}>
+              <label className={label}>
                 Due date
                 <input name="dueDate" type="date" className={field} />
               </label>
-              <div>
+              <div className="sm:col-span-2">
                 <SaveButton label="Add payment" />
               </div>
             </SaveForm>
-          </Section>
+          </div>
+        </Card>
 
-          <Section id="papers" title="Papers" note="Naksa, agreement, bills. Only this client can open them.">
-            <ul className="mb-4 divide-y divide-white/10">
+        {/* Papers */}
+        <Card id="papers">
+          <CardTitle icon="paper" title="Papers" note={`Naksa, agreement, bills. Only ${first} can open them.`} />
+          {home.documents.length > 0 && (
+            <ul className="mb-2 grid gap-2">
               {home.documents.map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <a href={`/api/home-file/document/${d.id}`} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate underline decoration-white/25 underline-offset-4 hover:text-gold-200">
+                <li key={d.id} className="flex items-center gap-3 rounded-xl border border-line px-4 py-2">
+                  <Icon name="paper" className="h-6 w-6 shrink-0 text-plum-700" />
+                  <a
+                    href={`/api/home-file/document/${d.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-11 min-w-0 flex-1 items-center truncate text-lg font-semibold text-plum-900 underline decoration-plum-500/40 underline-offset-4 hover:decoration-plum-800"
+                  >
                     {d.name}
                   </a>
-                  <ConfirmDeleteButton onDelete={deleteDocument.bind(null, id, d.id)} className={danger} />
+                  <ConfirmDeleteButton onDelete={deleteDocument.bind(null, id, d.id)} confirmText={`Delete “${d.name}”?`} />
                 </li>
               ))}
             </ul>
+          )}
+          <div className={home.documents.length ? divider : ""}>
+            <h3 className={subhead}>Add a paper</h3>
             <DocumentUpload homeId={id} />
-          </Section>
+          </div>
+        </Card>
 
-          <Section id="cameras" title="Site camera">
-            <ul className="mb-4 divide-y divide-white/10">
+        {/* Cameras */}
+        <Card id="cameras">
+          <CardTitle icon="camera" title="Site camera" note={`Let ${first} watch the site live.`} />
+          {home.cameras.length > 0 && (
+            <ul className="mb-2 grid gap-2">
               {home.cameras.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span>
-                    {c.name}
-                    <span className="block text-xs text-bone/60">{c.kind === "embed" ? "Plays on their page" : "Opens in the camera’s app"}</span>
+                <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line px-4 py-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-800">
+                    <Icon name="camera" className="h-5 w-5" />
                   </span>
-                  <ConfirmDeleteButton onDelete={deleteCamera.bind(null, id, c.id)} label="Remove" confirmText={`Remove ${c.name} from the client’s page? Also stop sharing it in the camera’s own app.`} className={danger} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-lg font-semibold text-plum-900">{c.name}</span>
+                    <span className="block text-base text-plum-500">{c.kind === "embed" ? "Plays on their page" : "Opens in the camera’s app"}</span>
+                  </span>
+                  <ConfirmDeleteButton
+                    onDelete={deleteCamera.bind(null, id, c.id)}
+                    label="Remove"
+                    confirmText={`Remove ${c.name} from the client’s page? Also stop sharing it in the camera’s own app.`}
+                  />
                 </li>
               ))}
             </ul>
+          )}
+          <div className={home.cameras.length ? divider : ""}>
+            <h3 className={subhead}>{home.cameras.length ? "Add another camera" : "Add a camera"}</h3>
             <CameraForm homeId={id} />
-          </Section>
+          </div>
+        </Card>
 
-          <Section id="login" title="Client’s login">
-            <ClientLoginCard homeId={id} client={client} lastSeen={client.lastSeenAt ? formatDay(client.lastSeenAt) : null} />
-          </Section>
+        {/* Past updates */}
+        <Card id="updates">
+          <CardTitle icon="photo" title="Past updates" note="Everything you have posted, newest first." />
+          {home.updates.length === 0 && <p className="rounded-xl bg-paper px-4 py-4 text-base text-plum-500">Nothing posted yet.</p>}
+          <ul className="grid gap-3">
+            {home.updates.map((u) => (
+              <li key={u.id} className={`rounded-xl border-2 p-4 ${u.published ? "border-line" : "border-amber-200 bg-amber-50/40"}`}>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-lg font-semibold text-plum-900">{u.title}</p>
+                    <p className="mt-0.5 text-base text-plum-500">{[formatDay(u.date), u.stage?.name].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  {u.published ? (
+                    <Badge tone="green" icon="eye">
+                      Client can see
+                    </Badge>
+                  ) : (
+                    <Badge tone="amber" icon="lock">
+                      Hidden
+                    </Badge>
+                  )}
+                </div>
+                {u.photos.length > 0 && (
+                  <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                    {u.photos.map((p) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={p.id} src={`/api/home-file/thumb/${p.id}`} alt="" loading="lazy" className="h-20 w-24 shrink-0 rounded-lg object-cover ring-1 ring-line" />
+                    ))}
+                  </div>
+                )}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <ShowUpdateButton homeId={id} id={u.id} published={u.published} />
+                  <ConfirmDeleteButton onDelete={deleteUpdate.bind(null, id, u.id)} confirmText={`Delete “${u.title}” and its photos? This cannot be undone.`} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
 
-          <Section id="details" title="Home details">
-            <SaveForm action={updateHome.bind(null, id)} className="grid grid-cols-2 gap-3">
-              <label className={`${labelText} col-span-2`}>
-                Name of the home
-                <input name="title" required maxLength={120} defaultValue={home.title} className={field} />
+        {/* Login */}
+        <Card id="login">
+          <CardTitle icon="key" title={`${first}'s login`} note="What they type to open their page." />
+          <ClientLoginCard homeId={id} client={client} lastSeen={client.lastSeenAt ? formatDay(client.lastSeenAt) : null} />
+        </Card>
+
+        {/* Details */}
+        <Card id="details">
+          <CardTitle icon="pencil" title="Home details" note="Name, place, dates and phone number." />
+          <SaveForm action={updateHome.bind(null, id)} className="grid gap-4 sm:grid-cols-2">
+            <label className={`${label} sm:col-span-2`}>
+              Name of the home
+              <input name="title" required maxLength={120} defaultValue={home.title} className={field} />
+            </label>
+            <label className={`${label} sm:col-span-2`}>
+              Location
+              <input name="location" maxLength={120} defaultValue={home.location ?? ""} className={field} />
+            </label>
+            <label className={label}>
+              Work started
+              <input name="startDate" type="date" defaultValue={inputDate(home.startDate)} className={field} />
+            </label>
+            <label className={label}>
+              Expected to finish
+              <input name="targetDate" type="date" defaultValue={inputDate(home.targetDate)} className={field} />
+            </label>
+            <label className={label}>
+              Client&rsquo;s name
+              <input name="name" required maxLength={120} defaultValue={client.name} className={field} />
+            </label>
+            <label className={label}>
+              WhatsApp number
+              <input name="phone" type="tel" maxLength={40} defaultValue={client.phone ?? ""} className={field} />
+            </label>
+            <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-paper px-4 text-base font-semibold text-plum-900 sm:col-span-2">
+              <input name="finished" type="checkbox" defaultChecked={home.finished} className="h-6 w-6 accent-[#3a2a52]" />
+              This home has been handed over
+            </label>
+            <div className="sm:col-span-2">
+              <SaveButton />
+            </div>
+          </SaveForm>
+
+          <More title="Add another home, or delete this one" icon="plus">
+            <form action={addHome.bind(null, client.id)} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+              <label className={label}>
+                Another home for {client.name}
+                <input name="title" required maxLength={120} placeholder="Example: Shop in Bharatpur" className={field} />
               </label>
-              <label className={`${labelText} col-span-2`}>
-                Location
-                <input name="location" maxLength={120} defaultValue={home.location ?? ""} className={field} />
-              </label>
-              <label className={labelText}>
-                Work started
-                <input name="startDate" type="date" defaultValue={inputDate(home.startDate)} className={field} />
-              </label>
-              <label className={labelText}>
-                Expected to finish
-                <input name="targetDate" type="date" defaultValue={inputDate(home.targetDate)} className={field} />
-              </label>
-              <label className={labelText}>
-                Client&rsquo;s name
-                <input name="name" required maxLength={120} defaultValue={client.name} className={field} />
-              </label>
-              <label className={labelText}>
-                WhatsApp number
-                <input name="phone" type="tel" maxLength={40} defaultValue={client.phone ?? ""} className={field} />
-              </label>
-              <label className="col-span-2 flex min-h-11 items-center gap-3 text-sm">
-                <input name="finished" type="checkbox" defaultChecked={home.finished} className="h-5 w-5 accent-[#eabe3a]" />
-                This home has been handed over
-              </label>
-              <div>
-                <SaveButton />
-              </div>
-            </SaveForm>
-            <details className="mt-5 border-t border-white/10 pt-4 text-sm text-bone/65">
-              <summary className="cursor-pointer hover:text-gold-200">Add another home, or delete this one</summary>
-              <form action={addHome.bind(null, client.id)} className="mt-4 grid gap-3">
-                <input name="title" required maxLength={120} aria-label="Name of the new home" placeholder={`Another home for ${client.name}`} className={`${field} !mt-0`} />
-                <button className={`${quiet} justify-self-start`}>Add home</button>
-              </form>
-              <div className="mt-5">
-                <ConfirmDeleteButton
-                  onDelete={deleteHome.bind(null, id)}
-                  label="Delete this home"
-                  confirmText={`Delete ${home.title} with all its photos, payments, papers and messages? This cannot be undone.`}
-                />
-              </div>
-            </details>
-          </Section>
-        </div>
+              <button className={buttonClass("outline")}>
+                <Icon name="plus" className="h-5 w-5" />
+                Add home
+              </button>
+            </form>
+            <div className="mt-6 rounded-xl border-2 border-red-100 bg-red-50/50 p-4">
+              <p className="text-base font-semibold text-red-800">Remove this home for good</p>
+              <p className={`${hint} mb-3`}>All its photos, payments, papers and messages go too. This cannot be undone.</p>
+              <ConfirmDeleteButton
+                onDelete={deleteHome.bind(null, id)}
+                label="Delete this home"
+                confirmText={`Delete ${home.title} with all its photos, payments, papers and messages? This cannot be undone.`}
+              />
+            </div>
+          </More>
+        </Card>
       </div>
     </div>
   );

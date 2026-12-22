@@ -2,14 +2,12 @@ import { prisma } from "@/lib/prisma";
 import { updateCostEstimatorRates } from "./actions";
 import { SaveForm } from "@/components/admin/SaveForm";
 import { SaveButton } from "@/components/admin/SaveButton";
-
-const inputClass =
-  "mt-1 w-full rounded-md border border-white/15 bg-black/20 px-3 py-2 text-sm outline-none focus:border-gold-400";
-const labelClass = "block text-xs uppercase tracking-wide text-bone/50";
+import { PageHeader } from "@/components/admin/AdminUI";
+import { Card, CardTitle, field, label } from "@/components/simple/ui";
 
 function Field({
   name,
-  label,
+  label: text,
   defaultValue,
   suffix,
 }: {
@@ -20,10 +18,23 @@ function Field({
 }) {
   return (
     <div>
-      <label className={labelClass} htmlFor={name}>
-        {label} <span className="text-bone/30">({suffix})</span>
+      <label className={label} htmlFor={name}>
+        {text}
       </label>
-      <input id={name} name={name} type="number" step="0.01" min="0" defaultValue={defaultValue} className={inputClass} />
+      <div className="relative">
+        <span className="pointer-events-none absolute left-4 top-1/2 mt-[3px] -translate-y-1/2 text-base font-semibold text-plum-500">Rs</span>
+        <input
+          id={name}
+          name={name}
+          type="number"
+          inputMode="decimal"
+          step="0.01"
+          min="0"
+          defaultValue={defaultValue}
+          className={`${field} pl-12`}
+        />
+      </div>
+      <p className="mt-1 text-sm text-plum-500">{suffix}</p>
     </div>
   );
 }
@@ -44,36 +55,36 @@ export default async function CostEstimatorAdminPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="font-display text-2xl text-gold-metal">Cost Estimator Rates</h1>
-      <p className="mt-1 text-sm text-bone/50">
-        These prices power the public "Cost Estimator" page — update them whenever material costs or your per-sq.ft rates
-        change. No code, no developer needed.
-      </p>
+      <PageHeader
+        icon="calculator"
+        title="Cost Estimator Rates"
+        intro="The prices your website's cost calculator uses. Change them when material prices or your rates change, then press Save."
+      />
 
-      <SaveForm action={updateCostEstimatorRates} className="mt-8 space-y-8">
-        <section>
-          <h2 className="text-sm font-semibold text-bone/80">Material rates (NPR)</h2>
-          <p className="mt-1 text-xs text-bone/40">Used by the Material Calculator (concrete, bricks, steel).</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field name="cementPerBag" label="Cement" defaultValue={defaults.cementPerBag} suffix="per 50kg bag" />
-            <Field name="sandPerCuFt" label="Sand" defaultValue={defaults.sandPerCuFt} suffix="per cu.ft" />
-            <Field name="aggregatePerCuFt" label="Aggregate" defaultValue={defaults.aggregatePerCuFt} suffix="per cu.ft" />
-            <Field name="brickPerPc" label="Brick" defaultValue={defaults.brickPerPc} suffix="per piece" />
-            <Field name="steelPerKg" label="Steel" defaultValue={defaults.steelPerKg} suffix="per kg" />
+      <SaveForm action={updateCostEstimatorRates} className="space-y-6">
+        <Card>
+          <CardTitle icon="money" title="Material prices" note="Used to work out the cost of cement, sand, bricks and steel." />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field name="cementPerBag" label="Cement" defaultValue={defaults.cementPerBag} suffix="Price for one 50 kg bag" />
+            <Field name="sandPerCuFt" label="Sand" defaultValue={defaults.sandPerCuFt} suffix="Price for one cubic foot (cu.ft)" />
+            <Field name="aggregatePerCuFt" label="Aggregate (gitti)" defaultValue={defaults.aggregatePerCuFt} suffix="Price for one cubic foot (cu.ft)" />
+            <Field name="brickPerPc" label="Brick" defaultValue={defaults.brickPerPc} suffix="Price for one brick" />
+            <Field name="steelPerKg" label="Steel (rod)" defaultValue={defaults.steelPerKg} suffix="Price for one kg" />
           </div>
-        </section>
+        </Card>
 
-        <section>
-          <h2 className="text-sm font-semibold text-bone/80">Project rates (NPR per sq.ft)</h2>
-          <p className="mt-1 text-xs text-bone/40">Used by the whole-house Project Cost Estimator, by finishing quality.</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            <Field name="economyRatePerSqFt" label="Economy" defaultValue={defaults.economyRatePerSqFt} suffix="per sq.ft" />
-            <Field name="standardRatePerSqFt" label="Standard" defaultValue={defaults.standardRatePerSqFt} suffix="per sq.ft" />
-            <Field name="premiumRatePerSqFt" label="Premium" defaultValue={defaults.premiumRatePerSqFt} suffix="per sq.ft" />
+        <Card>
+          <CardTitle icon="home" title="House building rates" note="Your price for each square foot (sq.ft) of a whole house, by finishing quality." />
+          <div className="grid gap-5 sm:grid-cols-3">
+            <Field name="economyRatePerSqFt" label="Economy" defaultValue={defaults.economyRatePerSqFt} suffix="Per sq.ft" />
+            <Field name="standardRatePerSqFt" label="Standard" defaultValue={defaults.standardRatePerSqFt} suffix="Per sq.ft" />
+            <Field name="premiumRatePerSqFt" label="Premium" defaultValue={defaults.premiumRatePerSqFt} suffix="Per sq.ft" />
           </div>
-        </section>
+        </Card>
 
-        <SaveButton label="Save changes" />
+        <div className="flex flex-wrap items-center gap-3">
+          <SaveButton label="Save prices" />
+        </div>
       </SaveForm>
     </div>
   );

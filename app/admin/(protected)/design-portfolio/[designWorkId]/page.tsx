@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { GalleryManager } from "@/components/admin/GalleryManager";
+import { PageHeader } from "@/components/admin/AdminUI";
+import { Badge, Card, CardTitle } from "@/components/simple/ui";
 import { DesignWorkForm } from "../DesignWorkForm";
 import {
   updateDesignWork,
@@ -10,6 +11,13 @@ import {
   reorderDesignWorkImage,
   setDesignWorkFeaturedImage,
 } from "../actions";
+
+const GROUP: Record<string, string> = {
+  "interior-residential": "Inside homes",
+  "interior-commercial": "Inside businesses",
+  "exterior-residential": "Outside homes",
+  "exterior-commercial": "Outside businesses",
+};
 
 export default async function DesignWorkDetailPage({ params }: { params: Promise<{ designWorkId: string }> }) {
   const { designWorkId } = await params;
@@ -21,25 +29,21 @@ export default async function DesignWorkDetailPage({ params }: { params: Promise
   if (!work) notFound();
 
   return (
-    <div className="max-w-3xl">
-      <Link href="/admin/design-portfolio" className="text-xs text-bone/50 hover:text-bone">
-        ← Back to Design Portfolio
-      </Link>
-      <h1 className="mt-2 font-display text-2xl text-gold-metal">{work.title}</h1>
-      <p className="mt-1 text-xs capitalize text-bone/40">
-        {work.kind} · {work.scope} section
-      </p>
-
-      <section className="mt-6">
-        <h2 className="text-sm font-medium text-bone/70">Details</h2>
-        <div className="mt-2">
-          <DesignWorkForm action={updateDesignWork.bind(null, work.id)} initial={work} submitLabel="Save changes" />
+    <div className="max-w-4xl">
+      <PageHeader back={{ href: "/admin/design-portfolio", label: "Back to Design Portfolio" }} title={work.title}>
+        <div className="flex flex-wrap gap-2">
+          <Badge tone="plum" icon="photo">{GROUP[`${work.kind}-${work.scope}`] ?? `${work.kind} · ${work.scope}`}</Badge>
+          {work.published ? (
+            <Badge tone="green" icon="eye">On website</Badge>
+          ) : (
+            <Badge tone="grey">Hidden from website</Badge>
+          )}
         </div>
-      </section>
+      </PageHeader>
 
-      <section className="mt-8">
-        <h2 className="text-sm font-medium text-bone/70">Gallery images</h2>
-        <div className="mt-2">
+      <div className="space-y-6">
+        <Card>
+          <CardTitle icon="photo" title="Photos" note="Add as many as you like. Use the arrows to change the order." />
           <GalleryManager
             section="design-portfolio"
             accept="image/*"
@@ -62,8 +66,13 @@ export default async function DesignWorkDetailPage({ params }: { params: Promise
               await setDesignWorkFeaturedImage(work.id, item.url);
             }}
           />
-        </div>
-      </section>
+        </Card>
+
+        <Card>
+          <CardTitle icon="pencil" title="Details" note="Name, group, room and the main photo." />
+          <DesignWorkForm action={updateDesignWork.bind(null, work.id)} initial={work} submitLabel="Save changes" />
+        </Card>
+      </div>
     </div>
   );
 }

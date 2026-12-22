@@ -4,13 +4,11 @@ import { useState } from "react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { SaveForm } from "@/components/admin/SaveForm";
 import { SaveButton } from "@/components/admin/SaveButton";
+import { FormField, MediaPreview } from "@/components/admin/AdminUI";
+import { field, hint, label } from "@/components/simple/ui";
 
-const inputClass =
-  "mt-1 w-full rounded-md border border-white/15 bg-black/20 px-3 py-2 text-sm outline-none focus:border-gold-400";
-const labelClass = "block text-xs uppercase tracking-wide text-bone/50";
-
-const kindLabels: Record<string, string> = { interior: "Interior", exterior: "Exterior" };
-const scopeLabels: Record<string, string> = { residential: "Residential", commercial: "Commercial" };
+const kindLabels: Record<string, string> = { interior: "Inside", exterior: "Outside" };
+const scopeLabels: Record<string, string> = { residential: "homes", commercial: "businesses" };
 
 export function DesignWorkForm({
   action,
@@ -31,70 +29,63 @@ export function DesignWorkForm({
   const scope = initial?.scope ?? "residential";
 
   return (
-    <SaveForm action={action} className="space-y-3">
+    <SaveForm action={action} className="space-y-5">
       <input type="hidden" name="featuredImage" value={featuredImage ?? ""} />
 
-      <div>
-        <label className={labelClass}>Title</label>
-        <input name="title" required defaultValue={initial?.title} className={inputClass} />
-      </div>
+      <FormField label="Name of this design">
+        <input name="title" required defaultValue={initial?.title} placeholder="e.g. Modern living room" className={field} />
+      </FormField>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2">
         {lockKindScope ? (
-          <div className="sm:col-span-2">
-            <label className={labelClass}>Section</label>
+          <div>
+            <p className={label}>Group</p>
             <input type="hidden" name="kind" value={kind} />
             <input type="hidden" name="scope" value={scope} />
-            <p className={`${inputClass} flex items-center text-bone/70`}>
-              {kindLabels[kind]} · {scopeLabels[scope]}
+            <p className="mt-1.5 flex min-h-[3.25rem] items-center rounded-xl border-2 border-line bg-paper px-4 text-lg text-plum-700">
+              {kindLabels[kind]} {scopeLabels[scope]}
             </p>
           </div>
         ) : (
           <>
-            <div>
-              <label className={labelClass}>Kind</label>
-              <select name="kind" defaultValue={kind} className={inputClass}>
-                <option value="interior">Interior</option>
-                <option value="exterior">Exterior</option>
+            <FormField label="Inside or outside?">
+              <select name="kind" defaultValue={kind} className={field}>
+                <option value="interior">Inside (interior)</option>
+                <option value="exterior">Outside (exterior)</option>
               </select>
-            </div>
-            <div>
-              <label className={labelClass}>Scope</label>
-              <select name="scope" defaultValue={scope} className={inputClass}>
-                <option value="residential">Residential</option>
-                <option value="commercial">Commercial</option>
+            </FormField>
+            <FormField label="Home or business?">
+              <select name="scope" defaultValue={scope} className={field}>
+                <option value="residential">Home (residential)</option>
+                <option value="commercial">Business (commercial)</option>
               </select>
-            </div>
+            </FormField>
           </>
         )}
-        <div>
-          <label className={labelClass}>Room type</label>
-          <input name="roomType" defaultValue={initial?.roomType ?? ""} placeholder="e.g. Living Room" className={inputClass} />
-        </div>
+        <FormField label="Room or part" help="For example: Living room, Kitchen, Front view.">
+          <input name="roomType" defaultValue={initial?.roomType ?? ""} placeholder="e.g. Living room" className={field} />
+        </FormField>
       </div>
+
+      <FormField label="About this design">
+        <textarea name="description" rows={3} defaultValue={initial?.description ?? ""} placeholder="A few words visitors will read." className={field} />
+      </FormField>
 
       <div>
-        <label className={labelClass}>Description</label>
-        <textarea name="description" rows={3} defaultValue={initial?.description ?? ""} className={inputClass} />
+        <p className={label}>Main photo</p>
+        <p className={`${hint} mb-3`}>The photo people see first. Press Save after choosing it.</p>
+        <MediaPreview src={featuredImage} />
+        <MediaUploader
+          section="design-portfolio"
+          accept="image/*"
+          label={featuredImage ? "Change main photo" : "Choose main photo"}
+          onUploaded={(r) => setFeaturedImage(r.url)}
+        />
       </div>
 
-      <div>
-        <label className={labelClass}>Featured image</label>
-        {featuredImage && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={featuredImage} alt="" className="mt-1 h-28 w-28 rounded-md object-cover" />
-        )}
-        <div className="mt-1">
-          <MediaUploader
-            section="design-portfolio"
-            accept="image/*"
-            label={featuredImage ? "Replace featured image" : "Upload featured image"}
-            onUploaded={(r) => setFeaturedImage(r.url)}
-          />
-        </div>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <SaveButton label={submitLabel} />
       </div>
-
-      <SaveButton label={submitLabel} />
     </SaveForm>
   );
 }

@@ -4,10 +4,8 @@ import { useState } from "react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { SaveForm } from "@/components/admin/SaveForm";
 import { SaveButton } from "@/components/admin/SaveButton";
-
-const inputClass =
-  "mt-1 w-full rounded-md border border-white/15 bg-black/20 px-3 py-2 text-sm outline-none focus:border-gold-400";
-const labelClass = "block text-xs uppercase tracking-wide text-bone/50";
+import { FormField, MediaPreview } from "@/components/admin/AdminUI";
+import { field, hint, label } from "@/components/simple/ui";
 
 export function ProjectForm({
   action,
@@ -27,23 +25,21 @@ export function ProjectForm({
   const [featuredImage, setFeaturedImage] = useState<string | null>(initial?.featuredImage ?? null);
 
   return (
-    <SaveForm action={action} className="space-y-3">
+    <SaveForm action={action} className="space-y-5">
       <input type="hidden" name="featuredImage" value={featuredImage ?? ""} />
 
-      <div>
-        <label className={labelClass}>Title</label>
-        <input name="title" required defaultValue={initial?.title} className={inputClass} />
-      </div>
+      <FormField label="Project name">
+        <input name="title" required defaultValue={initial?.title} placeholder="e.g. Sharma Residence" className={field} />
+      </FormField>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className={labelClass}>Category</label>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField label="Type of building" help="Pick from the list or type your own.">
           <input
             name="category"
             list="project-category-options"
             defaultValue={initial?.category ?? ""}
-            placeholder="e.g. Hotel, Residential Building, Factory"
-            className={inputClass}
+            placeholder="e.g. Residential Building"
+            className={field}
           />
           <datalist id="project-category-options">
             <option value="Residential Building" />
@@ -51,35 +47,31 @@ export function ProjectForm({
             <option value="Hotel" />
             <option value="Factory" />
           </datalist>
-        </div>
-        <div>
-          <label className={labelClass}>Location</label>
-          <input name="location" defaultValue={initial?.location ?? ""} className={inputClass} />
-        </div>
+        </FormField>
+        <FormField label="Place">
+          <input name="location" defaultValue={initial?.location ?? ""} placeholder="e.g. Bharatpur, Chitwan" className={field} />
+        </FormField>
       </div>
+
+      <FormField label="About this project">
+        <textarea name="description" rows={3} defaultValue={initial?.description ?? ""} placeholder="A few words visitors will read." className={field} />
+      </FormField>
 
       <div>
-        <label className={labelClass}>Description</label>
-        <textarea name="description" rows={3} defaultValue={initial?.description ?? ""} className={inputClass} />
+        <p className={label}>Main photo</p>
+        <p className={`${hint} mb-3`}>The photo people see first. Press Save after choosing it.</p>
+        <MediaPreview src={featuredImage} />
+        <MediaUploader
+          section="projects"
+          accept="image/*"
+          label={featuredImage ? "Change main photo" : "Choose main photo"}
+          onUploaded={(r) => setFeaturedImage(r.url)}
+        />
       </div>
 
-      <div>
-        <label className={labelClass}>Featured image</label>
-        {featuredImage && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={featuredImage} alt="" className="mt-1 h-28 w-28 rounded-md object-cover" />
-        )}
-        <div className="mt-1">
-          <MediaUploader
-            section="projects"
-            accept="image/*"
-            label={featuredImage ? "Replace featured image" : "Upload featured image"}
-            onUploaded={(r) => setFeaturedImage(r.url)}
-          />
-        </div>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <SaveButton label={submitLabel} />
       </div>
-
-      <SaveButton label={submitLabel} />
     </SaveForm>
   );
 }

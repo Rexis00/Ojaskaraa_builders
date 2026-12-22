@@ -4,10 +4,8 @@ import { useState } from "react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { SaveForm } from "@/components/admin/SaveForm";
 import { SaveButton } from "@/components/admin/SaveButton";
-
-const inputClass =
-  "mt-1 w-full rounded-md border border-white/15 bg-black/20 px-3 py-2 text-sm outline-none focus:border-gold-400";
-const labelClass = "block text-xs uppercase tracking-wide text-bone/50";
+import { FormField, MediaPreview } from "@/components/admin/AdminUI";
+import { field, hint, label } from "@/components/simple/ui";
 
 const typeOptions = [
   { value: "article", label: "News article" },
@@ -34,59 +32,47 @@ export function MediaFeatureForm({
   const [thumbnail, setThumbnail] = useState<string | null>(initial?.thumbnail ?? null);
 
   return (
-    <SaveForm action={action} className="space-y-3">
+    <SaveForm action={action} className="space-y-5">
       <input type="hidden" name="thumbnail" value={thumbnail ?? ""} />
 
-      <div>
-        <label className={labelClass}>Title / headline</label>
-        <input name="title" required defaultValue={initial?.title} className={inputClass} />
-      </div>
+      <FormField label="Headline" help="The title of the story or show.">
+        <input name="title" required defaultValue={initial?.title} className={field} />
+      </FormField>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className={labelClass}>Outlet / channel</label>
-          <input
-            name="outlet"
-            required
-            placeholder="e.g. Kantipur Daily, ABC Podcast"
-            defaultValue={initial?.outlet}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label className={labelClass}>Type</label>
-          <select name="type" defaultValue={initial?.type ?? "article"} className={inputClass}>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField label="Newspaper, channel or show">
+          <input name="outlet" required placeholder="e.g. Kantipur Daily" defaultValue={initial?.outlet} className={field} />
+        </FormField>
+        <FormField label="What kind?">
+          <select name="type" defaultValue={initial?.type ?? "article"} className={field}>
             {typeOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
             ))}
           </select>
-        </div>
+        </FormField>
       </div>
+
+      <FormField label="Link to the story" help="Open the story on your phone or computer, copy the address, and paste it here.">
+        <input name="url" required inputMode="url" placeholder="https://..." defaultValue={initial?.url} className={field} />
+      </FormField>
 
       <div>
-        <label className={labelClass}>Link</label>
-        <input name="url" required placeholder="https://..." defaultValue={initial?.url} className={inputClass} />
+        <p className={label}>Picture</p>
+        <p className={`${hint} mb-3`}>A photo or screenshot from the story. Press Save after choosing it.</p>
+        <MediaPreview src={thumbnail} />
+        <MediaUploader
+          section="media-coverage"
+          accept="image/*"
+          label={thumbnail ? "Change picture" : "Choose picture"}
+          onUploaded={(r) => setThumbnail(r.url)}
+        />
       </div>
 
-      <div>
-        <label className={labelClass}>Thumbnail</label>
-        {thumbnail && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbnail} alt="" className="mt-1 h-24 w-24 rounded-md object-cover" />
-        )}
-        <div className="mt-1">
-          <MediaUploader
-            section="media-coverage"
-            accept="image/*"
-            label={thumbnail ? "Replace thumbnail" : "Upload thumbnail"}
-            onUploaded={(r) => setThumbnail(r.url)}
-          />
-        </div>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <SaveButton label={submitLabel} />
       </div>
-
-      <SaveButton label={submitLabel} />
     </SaveForm>
   );
 }

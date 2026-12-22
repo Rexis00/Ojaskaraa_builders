@@ -39,6 +39,10 @@ const config: Config = {
           700: "#2a2140",
         },
         bone: "#f4efe4",
+        // Light, friendly theme for the admin and the client portal.
+        paper: "#faf6ee",
+        line: "#e8dfcf",
+        plum: { 900: "#2b1d3f", 800: "#3a2a52", 700: "#4d3a68", 500: "#6f6385", 100: "#efe9f5" },
       },
       fontFamily: {
         display: ["var(--font-serif)", "Georgia", "serif"],

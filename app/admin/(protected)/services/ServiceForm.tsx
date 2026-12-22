@@ -4,10 +4,14 @@ import { useState } from "react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { SaveForm } from "@/components/admin/SaveForm";
 import { SaveButton } from "@/components/admin/SaveButton";
+import { FormField, MediaPreview } from "@/components/admin/AdminUI";
+import { Icon } from "@/components/simple/Icon";
+import { field, hint, label } from "@/components/simple/ui";
 
-const inputClass =
-  "mt-1 w-full rounded-md border border-white/15 bg-black/20 px-3 py-2 text-sm outline-none focus:border-gold-400";
-const labelClass = "block text-xs uppercase tracking-wide text-bone/50";
+const choice = (on: boolean) =>
+  `inline-flex min-h-12 items-center gap-2 rounded-xl border-2 px-5 text-base font-semibold transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-gold-500 ${
+    on ? "border-plum-800 bg-plum-800 text-white" : "border-line bg-white text-plum-900 hover:border-plum-700"
+  }`;
 
 export function ServiceForm({
   action,
@@ -26,82 +30,74 @@ export function ServiceForm({
   );
 
   return (
-    <SaveForm action={action} className="space-y-3">
+    <SaveForm action={action} className="space-y-5">
       <input type="hidden" name="image" value={image ?? ""} />
       <input type="hidden" name="mediaType" value={mediaType} />
 
       {parentOptions && (
-        <div>
-          <label className={labelClass}>Parent service</label>
-          <select name="parentId" defaultValue="" className={inputClass}>
-            <option value="">None (top-level service)</option>
+        <FormField label="Goes under" help="Leave as “Its own service” for a main service. Choose a service to make this a step inside it.">
+          <select name="parentId" defaultValue="" className={field}>
+            <option value="">Its own service (main)</option>
             {parentOptions.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.title}
+                A step inside: {p.title}
               </option>
             ))}
           </select>
-        </div>
+        </FormField>
       )}
 
-      <div>
-        <label className={labelClass}>Title</label>
-        <input name="title" required defaultValue={initial?.title} className={inputClass} />
-      </div>
+      <FormField label="Name">
+        <input name="title" required defaultValue={initial?.title} placeholder="e.g. House design" className={field} />
+      </FormField>
+
+      <FormField label="Short description">
+        <textarea name="description" rows={2} defaultValue={initial?.description ?? ""} placeholder="One or two sentences." className={field} />
+      </FormField>
 
       <div>
-        <label className={labelClass}>Description</label>
-        <textarea name="description" rows={2} defaultValue={initial?.description ?? ""} className={inputClass} />
-      </div>
-
-      <div>
-        <label className={labelClass}>Photo or video</label>
-        <div className="mt-1.5 flex gap-2">
+        <p className={label}>Photo or video?</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Photo or video">
           <button
             type="button"
+            aria-pressed={mediaType === "image"}
             onClick={() => {
               setMediaType("image");
               setImage(null);
             }}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              mediaType === "image" ? "bg-gold-400 text-ink-950" : "bg-white/10 text-bone/60 hover:bg-white/15"
-            }`}
+            className={choice(mediaType === "image")}
           >
+            <Icon name="photo" className="h-5 w-5" />
             Photo
           </button>
           <button
             type="button"
+            aria-pressed={mediaType === "video"}
             onClick={() => {
               setMediaType("video");
               setImage(null);
             }}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              mediaType === "video" ? "bg-gold-400 text-ink-950" : "bg-white/10 text-bone/60 hover:bg-white/15"
-            }`}
+            className={choice(mediaType === "video")}
           >
+            <Icon name="camera" className="h-5 w-5" />
             Video
           </button>
         </div>
+        <p className={`${hint} mb-3`}>Changing this removes the current one. Press Save after choosing.</p>
 
-        {image && mediaType === "image" && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="mt-3 h-24 w-24 rounded-md object-cover" />
-        )}
-        {image && mediaType === "video" && (
-          <video src={image} className="mt-3 h-24 w-40 rounded-md object-cover" muted />
-        )}
+        <MediaPreview src={image} video={mediaType === "video"} />
 
-        <div className="mt-2">
-          <MediaUploader
-            section="services"
-            accept={mediaType === "video" ? "video/*" : "image/*"}
-            label={image ? `Replace ${mediaType}` : `Upload ${mediaType}`}
-            onUploaded={(r) => setImage(r.url)}
-          />
-        </div>
+        <MediaUploader
+          section="services"
+          accept={mediaType === "video" ? "video/*" : "image/*"}
+          label={image ? `Change ${mediaType === "video" ? "video" : "photo"}` : `Choose ${mediaType === "video" ? "video" : "photo"}`}
+          onUploaded={(r) => setImage(r.url)}
+        />
       </div>
 
-      <SaveButton label={submitLabel} />
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <SaveButton label={submitLabel} />
+      </div>
     </SaveForm>
   );
 }

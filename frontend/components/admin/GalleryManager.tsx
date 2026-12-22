@@ -26,14 +26,15 @@ export function GalleryManager({
   const [, startTransition] = useTransition();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <MediaUploader
         section={section}
         accept={accept}
-        label="Add to gallery"
+        label={accept.includes("video") ? "Add photos or videos" : "Add photos"}
         multiple
         onUploaded={(result) => startTransition(() => onAdd(result.url, result.mediaType))}
       />
+      <p className="text-base text-plum-500">New photos are saved straight away. No need to press Save.</p>
       <MediaGrid items={items} onDelete={onDelete} onReorder={onReorder} onSetFeatured={onSetFeatured} featuredUrl={featuredUrl} />
     </div>
   );

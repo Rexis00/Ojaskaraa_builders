@@ -1,11 +1,14 @@
 "use client";
 
 import { useTransition } from "react";
+import { Icon } from "@/components/simple/Icon";
+import { buttonClass } from "@/components/simple/ui";
 
+/** A red "Delete" button that asks "Are you sure?" first. */
 export function ConfirmDeleteButton({
   onDelete,
   label = "Delete",
-  confirmText = "Delete this? This cannot be undone.",
+  confirmText = "Delete this for good? You cannot get it back.",
   className = "",
 }: {
   onDelete: () => Promise<void>;
@@ -24,12 +27,10 @@ export function ConfirmDeleteButton({
           startTransition(() => onDelete());
         }
       }}
-      className={
-        className ||
-        "rounded-md border border-red-400/30 px-3 py-1.5 text-xs text-red-400 hover:bg-red-400/10 disabled:opacity-50"
-      }
+      className={className || buttonClass("danger", true)}
     >
-      {pending ? "Deleting…" : label}
+      {!className && <Icon name="trash" className="h-5 w-5" />}
+      <span>{pending ? "Deleting…" : label}</span>
     </button>
   );
 }

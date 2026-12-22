@@ -4,17 +4,16 @@ import { useState } from "react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { SaveForm } from "@/components/admin/SaveForm";
 import { SaveButton } from "@/components/admin/SaveButton";
+import { FormField, MediaPreview } from "@/components/admin/AdminUI";
+import { Icon, type IconName } from "@/components/simple/Icon";
+import { field, hint, label } from "@/components/simple/ui";
 import { getYoutubeVideoId } from "@/lib/youtube";
 
-const inputClass =
-  "mt-1 w-full rounded-md border border-white/15 bg-black/20 px-3 py-2 text-sm outline-none focus:border-gold-400";
-const labelClass = "block text-xs uppercase tracking-wide text-bone/50";
-
-const kindOptions = [
-  { value: "review", label: "Written review", hint: "Shows under “Testimonials” as a text quote." },
-  { value: "video", label: "Video testimonial", hint: "Shows under “Testimonials” as a playable video." },
-  { value: "photo", label: "Photo", hint: "Shows under “Moments” as a photo." },
-] as const;
+const kindOptions: { value: "review" | "video" | "photo"; label: string; icon: IconName; hint: string }[] = [
+  { value: "review", label: "Written review", icon: "chat", hint: "Shows under “Testimonials” as words from the client." },
+  { value: "video", label: "Video", icon: "camera", hint: "Shows under “Testimonials” as a YouTube video." },
+  { value: "photo", label: "Photo", icon: "photo", hint: "Shows under “Moments” as a photo." },
+];
 
 export function TestimonialForm({
   action,
@@ -39,122 +38,117 @@ export function TestimonialForm({
   );
   const [videoUrl, setVideoUrl] = useState<string | null>(initial?.videoUrl ?? null);
   const [thumbnail, setThumbnail] = useState<string | null>(initial?.thumbnail ?? null);
+  const badLink = !!videoUrl && !getYoutubeVideoId(videoUrl);
 
   return (
-    <SaveForm action={action} className="space-y-3">
+    <SaveForm action={action} className="space-y-5">
       <input type="hidden" name="kind" value={kind} />
       {kind !== "video" && <input type="hidden" name="videoUrl" value="" />}
       <input type="hidden" name="thumbnail" value={kind !== "review" ? thumbnail ?? "" : ""} />
 
       <div>
-        <label className={labelClass}>What is this?</label>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {kindOptions.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setKind(opt.value)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                kind === opt.value ? "bg-gold-400 text-ink-950" : "bg-white/10 text-bone/60 hover:bg-white/15"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <p className={label}>What are you adding?</p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-3" role="group" aria-label="What are you adding?">
+          {kindOptions.map((opt) => {
+            const on = kind === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setKind(opt.value)}
+                className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 px-4 text-base font-semibold transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-gold-500 ${
+                  on ? "border-plum-800 bg-plum-800 text-white" : "border-line bg-white text-plum-900 hover:border-plum-700"
+                }`}
+              >
+                <Icon name={opt.icon} className="h-5 w-5" />
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
-        <p className="mt-1.5 text-xs text-bone/40">{kindOptions.find((o) => o.value === kind)?.hint}</p>
+        <p className={hint}>{kindOptions.find((o) => o.value === kind)?.hint}</p>
       </div>
 
-      <div>
-        <label className={labelClass}>{kind === "photo" ? "Caption" : "Customer name"}</label>
-        <input name="customerName" required defaultValue={initial?.customerName} className={inputClass} />
-      </div>
+      <FormField label={kind === "photo" ? "Caption" : "Client's name"} help={kind === "photo" ? "A few words about the photo." : undefined}>
+        <input name="customerName" required defaultValue={initial?.customerName} className={field} />
+      </FormField>
 
       {kind === "review" && (
-        <div>
-          <label className={labelClass}>Review text</label>
-          <textarea name="reviewText" rows={3} defaultValue={initial?.reviewText ?? ""} className={inputClass} />
-        </div>
+        <FormField label="What the client said">
+          <textarea name="reviewText" rows={3} defaultValue={initial?.reviewText ?? ""} className={field} />
+        </FormField>
       )}
 
       {kind !== "photo" && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className={labelClass}>Location (optional)</label>
-            <input
-              name="location"
-              placeholder="e.g. Bharatpur, Chitwan"
-              defaultValue={initial?.location ?? ""}
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label className={labelClass}>Star rating (optional)</label>
-            <select name="rating" defaultValue={initial?.rating ? String(initial.rating) : ""} className={inputClass}>
-              <option value="">No rating</option>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField label="Place" help="Optional.">
+            <input name="location" placeholder="e.g. Bharatpur, Chitwan" defaultValue={initial?.location ?? ""} className={field} />
+          </FormField>
+          <FormField label="Stars" help="Optional.">
+            <select name="rating" defaultValue={initial?.rating ? String(initial.rating) : ""} className={field}>
+              <option value="">No stars</option>
               {[5, 4, 3, 2, 1].map((n) => (
                 <option key={n} value={n}>
-                  {n} star{n === 1 ? "" : "s"}
+                  {"★".repeat(n)} ({n} star{n === 1 ? "" : "s"})
                 </option>
               ))}
             </select>
-          </div>
+          </FormField>
         </div>
       )}
 
       {kind === "video" && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className={labelClass}>YouTube link</label>
-            <input
-              name="videoUrl"
-              required
-              value={videoUrl ?? ""}
-              onChange={(e) => setVideoUrl(e.target.value)}
-              placeholder="https://www.youtube.com/watch?v=..."
-              className={inputClass}
-            />
-            <p className={`mt-1 text-xs ${videoUrl && !getYoutubeVideoId(videoUrl) ? "text-red-400" : "text-bone/40"}`}>
-              {videoUrl && !getYoutubeVideoId(videoUrl)
-                ? "Doesn't look like a YouTube link — paste the full video URL."
-                : "Paste the video's YouTube URL (watch, youtu.be, or Shorts link all work)."}
-            </p>
+            <FormField label="YouTube link">
+              <input
+                name="videoUrl"
+                required
+                inputMode="url"
+                value={videoUrl ?? ""}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=..."
+                aria-invalid={badLink || undefined}
+                className={`${field} ${badLink ? "border-red-400 focus:border-red-600" : ""}`}
+              />
+            </FormField>
+            {badLink ? (
+              <p role="alert" className="mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-red-700">
+                <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+                This is not a YouTube link. Open the video on YouTube, press Share, copy the link and paste it here.
+              </p>
+            ) : (
+              <p className={hint}>Open the video on YouTube, press Share, then Copy link, and paste it here.</p>
+            )}
           </div>
           <div>
-            <label className={labelClass}>Cover photo (optional)</label>
-            <p className="mt-0.5 text-xs text-bone/40">Leave blank to use YouTube&rsquo;s own thumbnail.</p>
-            {thumbnail && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={thumbnail} alt="" className="mt-1 h-28 w-full rounded-md object-cover" />
-            )}
-            <div className="mt-1">
-              <MediaUploader section="testimonials" accept="image/*" label={thumbnail ? "Replace photo" : "Upload photo"} onUploaded={(r) => setThumbnail(r.url)} />
-            </div>
+            <p className={label}>Cover photo</p>
+            <p className={`${hint} mb-3`}>Optional. Leave empty to use YouTube&rsquo;s own picture.</p>
+            <MediaPreview src={thumbnail} wide />
+            <MediaUploader section="testimonials" accept="image/*" label={thumbnail ? "Change photo" : "Choose photo"} onUploaded={(r) => setThumbnail(r.url)} />
           </div>
         </div>
       )}
 
       {kind === "photo" && (
         <div>
-          <label className={labelClass}>Photo</label>
-          {thumbnail && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumbnail} alt="" className="mt-1 h-28 w-full rounded-md object-cover" />
-          )}
-          <div className="mt-1">
-            <MediaUploader section="testimonials" accept="image/*" label={thumbnail ? "Replace photo" : "Upload photo"} onUploaded={(r) => setThumbnail(r.url)} />
-          </div>
+          <p className={label}>Photo</p>
+          <p className={`${hint} mb-3`}>Press Save after choosing it.</p>
+          <MediaPreview src={thumbnail} wide />
+          <MediaUploader section="testimonials" accept="image/*" label={thumbnail ? "Change photo" : "Choose photo"} onUploaded={(r) => setThumbnail(r.url)} />
         </div>
       )}
 
       {kind !== "photo" && (
-        <div>
-          <label className={labelClass}>Our response (optional)</label>
-          <textarea name="response" rows={2} defaultValue={initial?.response ?? ""} className={inputClass} />
-        </div>
+        <FormField label="Your reply" help="Optional. A short thank-you from your company, shown under the review.">
+          <textarea name="response" rows={2} defaultValue={initial?.response ?? ""} className={field} />
+        </FormField>
       )}
 
-      <SaveButton label={submitLabel} />
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <SaveButton label={submitLabel} />
+      </div>
     </SaveForm>
   );
 }

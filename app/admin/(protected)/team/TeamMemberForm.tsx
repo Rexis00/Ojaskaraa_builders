@@ -4,10 +4,8 @@ import { useState } from "react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { SaveForm } from "@/components/admin/SaveForm";
 import { SaveButton } from "@/components/admin/SaveButton";
-
-const inputClass =
-  "mt-1 w-full rounded-md border border-white/15 bg-black/20 px-3 py-2 text-sm outline-none focus:border-gold-400";
-const labelClass = "block text-xs uppercase tracking-wide text-bone/50";
+import { FormField, MediaPreview } from "@/components/admin/AdminUI";
+import { field, hint, label } from "@/components/simple/ui";
 
 export function TeamMemberForm({
   action,
@@ -21,37 +19,32 @@ export function TeamMemberForm({
   const [image, setImage] = useState<string | null>(initial?.image ?? null);
 
   return (
-    <SaveForm action={action} className="space-y-3">
+    <SaveForm action={action} className="space-y-5">
       <input type="hidden" name="image" value={image ?? ""} />
 
-      <div>
-        <label className={labelClass}>Photo</label>
-        {image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="mt-1 h-24 w-24 rounded-md object-cover" />
-        )}
-        <div className="mt-1">
-          <MediaUploader section="team" accept="image/*" label={image ? "Replace photo" : "Upload photo"} onUploaded={(r) => setImage(r.url)} />
-        </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField label="Full name">
+          <input name="name" required defaultValue={initial?.name} className={field} />
+        </FormField>
+        <FormField label="Job title" help="For example: Chairman or Managing Director.">
+          <input name="role" defaultValue={initial?.role} className={field} />
+        </FormField>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className={labelClass}>Name</label>
-          <input name="name" required defaultValue={initial?.name} className={inputClass} />
-        </div>
-        <div>
-          <label className={labelClass}>Role</label>
-          <input name="role" defaultValue={initial?.role} className={inputClass} />
-        </div>
-      </div>
+      <FormField label="Message" help="A short message from this person to visitors.">
+        <textarea name="description" rows={3} defaultValue={initial?.description ?? ""} className={field} />
+      </FormField>
 
       <div>
-        <label className={labelClass}>Description</label>
-        <textarea name="description" rows={2} defaultValue={initial?.description ?? ""} className={inputClass} />
+        <p className={label}>Photo</p>
+        <p className={`${hint} mb-3`}>A clear photo of the face. Press Save after choosing it.</p>
+        <MediaPreview src={image} />
+        <MediaUploader section="team" accept="image/*" label={image ? "Change photo" : "Choose photo"} onUploaded={(r) => setImage(r.url)} />
       </div>
 
-      <SaveButton label={submitLabel} />
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <SaveButton label={submitLabel} />
+      </div>
     </SaveForm>
   );
 }

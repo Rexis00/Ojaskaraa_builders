@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Bodoni_Moda, Manrope } from "next/font/google";
 import "../globals.css";
 
-const sans = Inter({
+// Same typefaces as the public website: Manrope for reading, Bodoni for big titles.
+const serif = Bodoni_Moda({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  axes: ["opsz"],
+  variable: "--font-serif",
+});
+
+const sans = Manrope({
+  subsets: ["latin"],
   variable: "--font-sans",
 });
 
@@ -15,8 +21,8 @@ export const metadata: Metadata = {
 
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={sans.variable}>
-      <body className="font-sans antialiased">{children}</body>
+    <html lang="en" className={`${sans.variable} ${serif.variable}`} style={{ colorScheme: "light" }}>
+      <body className="bg-paper font-sans text-plum-900 antialiased selection:bg-gold-200 selection:text-plum-900">{children}</body>
     </html>
   );
 }

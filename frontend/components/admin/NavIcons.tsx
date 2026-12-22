@@ -1,4 +1,27 @@
-const paths: Record<string, React.ReactNode> = {
+/** Line pictures for the admin menu and dashboard tiles. Always shown next to a word. */
+const paths = {
+  home: <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" />,
+  dashboard: (
+    <>
+      <rect x="3" y="3" width="8" height="9" rx="1.5" />
+      <rect x="13" y="3" width="8" height="5" rx="1.5" />
+      <rect x="13" y="10" width="8" height="11" rx="1.5" />
+      <rect x="3" y="14" width="8" height="7" rx="1.5" />
+    </>
+  ),
+  newspaper: (
+    <>
+      <path d="M4 5h13v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
+      <path d="M17 9h3v10a2 2 0 0 1-2 2" />
+      <path d="M7 9h7M7 13h7M7 17h4" />
+    </>
+  ),
+  tools: (
+    <>
+      <path d="M14.5 6.5a4 4 0 0 0 5 5l-8.8 8.8a2.1 2.1 0 0 1-3-3Z" />
+      <path d="M14.5 6.5 17 4l3 3-2.5 2.5" />
+    </>
+  ),
   video: (
     <>
       <rect x="2" y="5" width="14" height="14" rx="2" />
@@ -70,7 +93,7 @@ const paths: Record<string, React.ReactNode> = {
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
     </>
   ),
-};
+} satisfies Record<string, React.ReactNode>;
 
 export type NavIconKey = keyof typeof paths;
 
@@ -86,6 +109,7 @@ export function NavIcon({ icon, className = "" }: { icon: NavIconKey; className?
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
+      aria-hidden="true"
     >
       {paths[icon]}
     </svg>

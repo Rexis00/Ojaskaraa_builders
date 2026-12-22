@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
+import { Badge, Card, CardTitle, buttonClass } from "@/components/simple/ui";
 
 export function HeroVideoManager({
   currentUrl,
@@ -15,35 +16,47 @@ export function HeroVideoManager({
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="max-w-xl space-y-4">
-      <div className="overflow-hidden rounded-lg border border-white/10 bg-black/30">
-        <video key={currentUrl ?? "default"} src={currentUrl ?? "/video/hero-bg.mp4"} className="w-full" controls muted />
-      </div>
-      <p className="text-xs text-bone/50">
-        {currentUrl ? "Using an uploaded video." : "Using the default video (/video/hero-bg.mp4)."}
-      </p>
+    <div className="max-w-2xl space-y-6">
+      <Card>
+        <CardTitle icon="eye" title="Video on your homepage now" note="This plays behind the first screen of your website." />
+        <div className="overflow-hidden rounded-xl border border-line bg-plum-900">
+          <video key={currentUrl ?? "default"} src={currentUrl ?? "/video/hero-bg.mp4"} className="w-full" controls muted />
+        </div>
+        <div className="mt-4">
+          {currentUrl ? (
+            <Badge tone="green" icon="check">Your own uploaded video</Badge>
+          ) : (
+            <Badge tone="grey">The standard Ojaskaraa video</Badge>
+          )}
+        </div>
+      </Card>
 
-      <MediaUploader
-        section="hero"
-        accept="video/*"
-        label="Upload a new introduction video"
-        onUploaded={(result) => startTransition(() => onSet(result.url))}
-      />
+      <Card>
+        <CardTitle icon="camera" title="Change the video" note="Choose a short video (under 1 minute works best). It goes live as soon as it finishes uploading." />
+        <MediaUploader
+          section="hero"
+          accept="video/*"
+          label="Choose a new video"
+          onUploaded={(result) => startTransition(() => onSet(result.url))}
+        />
 
-      {currentUrl && (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => {
-            if (window.confirm("Reset to the default introduction video?")) {
-              startTransition(() => onReset());
-            }
-          }}
-          className="rounded-md border border-white/15 px-3 py-1.5 text-xs text-bone/60 hover:bg-white/5 disabled:opacity-50"
-        >
-          Reset to default
-        </button>
-      )}
+        {currentUrl && (
+          <div className="mt-5 border-t border-line pt-5">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                if (window.confirm("Go back to the standard Ojaskaraa video?")) {
+                  startTransition(() => onReset());
+                }
+              }}
+              className={buttonClass("outline", true)}
+            >
+              {pending ? "Changing…" : "Go back to the standard video"}
+            </button>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

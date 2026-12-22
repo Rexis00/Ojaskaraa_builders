@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { GalleryManager } from "@/components/admin/GalleryManager";
+import { PageHeader } from "@/components/admin/AdminUI";
+import { Badge, Card, CardTitle } from "@/components/simple/ui";
 import { ProjectForm } from "../ProjectForm";
 import {
   updateProject,
@@ -21,22 +22,18 @@ export default async function ProjectDetailAdminPage({ params }: { params: Promi
   if (!project) notFound();
 
   return (
-    <div className="max-w-3xl">
-      <Link href="/admin/projects" className="text-xs text-bone/50 hover:text-bone">
-        ← Back to Projects
-      </Link>
-      <h1 className="mt-2 font-display text-2xl text-gold-metal">{project.title}</h1>
+    <div className="max-w-4xl">
+      <PageHeader back={{ href: "/admin/projects", label: "Back to Our Projects" }} title={project.title}>
+        {project.published ? (
+          <Badge tone="green" icon="eye">On website</Badge>
+        ) : (
+          <Badge tone="grey">Hidden from website</Badge>
+        )}
+      </PageHeader>
 
-      <section className="mt-6">
-        <h2 className="text-sm font-medium text-bone/70">Details</h2>
-        <div className="mt-2">
-          <ProjectForm action={updateProject.bind(null, project.id)} initial={project} submitLabel="Save changes" />
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-sm font-medium text-bone/70">Gallery (photos & videos)</h2>
-        <div className="mt-2">
+      <div className="space-y-6">
+        <Card>
+          <CardTitle icon="photo" title="Photos and videos" note="Add as many as you like. Use the arrows to change the order." />
           <GalleryManager
             section="projects"
             items={project.images.map((img) => ({ id: img.id, url: img.url, mediaType: img.mediaType as "image" | "video", alt: img.alt }))}
@@ -58,8 +55,13 @@ export default async function ProjectDetailAdminPage({ params }: { params: Promi
               await setProjectFeaturedImage(project.id, item.url);
             }}
           />
-        </div>
-      </section>
+        </Card>
+
+        <Card>
+          <CardTitle icon="pencil" title="Details" note="Name, type, place and the main photo." />
+          <ProjectForm action={updateProject.bind(null, project.id)} initial={project} submitLabel="Save changes" />
+        </Card>
+      </div>
     </div>
   );
 }

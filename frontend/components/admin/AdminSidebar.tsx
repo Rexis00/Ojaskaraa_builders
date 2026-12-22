@@ -4,22 +4,43 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { NavIcon, type NavIconKey } from "@/components/admin/NavIcons";
+import { Icon } from "@/components/simple/Icon";
 
-const NAV: { href: string; label: string; icon: NavIconKey }[] = [
-  { href: "/admin/clients", label: "Client Homes", icon: "building" },
-  { href: "/admin/enquiries", label: "Enquiries", icon: "mail" },
-  { href: "/admin/hero", label: "Introduction Video", icon: "video" },
-  { href: "/admin/projects", label: "Our Projects", icon: "grid" },
-  { href: "/admin/design-portfolio", label: "Design Portfolio", icon: "image" },
-  { href: "/admin/construction-projects", label: "Construction Projects", icon: "building" },
-  { href: "/admin/media-coverage", label: "Media Coverage", icon: "list" },
-  { href: "/admin/services", label: "Services", icon: "list" },
-  { href: "/admin/team", label: "Team", icon: "people" },
-  { href: "/admin/testimonials", label: "Reviews", icon: "star" },
-  { href: "/admin/social", label: "Social", icon: "share" },
-  { href: "/admin/cost-estimator", label: "Cost Estimator Rates", icon: "calculator" },
-  { href: "/admin/settings", label: "Site Settings", icon: "settings" },
+type NavItem = { href: string; label: string; icon: NavIconKey };
+
+/** The menu, in three plain groups: what you check every day, your website, and settings. */
+const ADMIN_NAV: { heading: string; items: NavItem[] }[] = [
+  {
+    heading: "Every day",
+    items: [
+      { href: "/admin/clients", label: "Client Homes", icon: "home" },
+      { href: "/admin/enquiries", label: "Enquiries", icon: "mail" },
+    ],
+  },
+  {
+    heading: "Your website",
+    items: [
+      { href: "/admin/hero", label: "Introduction Video", icon: "video" },
+      { href: "/admin/projects", label: "Our Projects", icon: "grid" },
+      { href: "/admin/design-portfolio", label: "Design Portfolio", icon: "image" },
+      { href: "/admin/construction-projects", label: "Construction Projects", icon: "building" },
+      { href: "/admin/services", label: "Services", icon: "tools" },
+      { href: "/admin/team", label: "Team", icon: "people" },
+      { href: "/admin/testimonials", label: "Reviews", icon: "star" },
+      { href: "/admin/social", label: "Social", icon: "share" },
+      { href: "/admin/media-coverage", label: "Media Coverage", icon: "newspaper" },
+    ],
+  },
+  {
+    heading: "Settings",
+    items: [
+      { href: "/admin/cost-estimator", label: "Cost Estimator Rates", icon: "calculator" },
+      { href: "/admin/settings", label: "Site Settings", icon: "settings" },
+    ],
+  },
 ];
+
+const focusRing = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-gold-500";
 
 export function AdminSidebar({
   email,
@@ -31,16 +52,19 @@ export function AdminSidebar({
   newMessageCount?: number;
 }) {
   const counts: Record<string, number> = { "/admin/enquiries": newEnquiryCount, "/admin/clients": newMessageCount };
+  const countWords: Record<string, string> = { "/admin/enquiries": "new", "/admin/clients": "unread" };
   const pathname = usePathname();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
 
-  // The sidebar is a permanent column at lg+ (1024px), but below that it has
-  // nowhere to go — at mobile/tablet widths it used to just sit there at a
-  // fixed 256px, leaving barely 100px of squeezed width for every admin page's
-  // actual content. Below lg it's now an off-canvas drawer instead, opened via
-  // a small fixed toggle button.
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const current = ADMIN_NAV.flatMap((g) => g.items).find((i) => isActive(i.href));
+  const pageName = pathname === "/admin" ? "Home" : current?.label ?? "Admin";
+  const totalNew = newEnquiryCount + newMessageCount;
+
+  // The menu is a fixed column on big screens (lg, 1024px+). On phones and
+  // tablets it slides in from the left, opened with the big Menu button.
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
@@ -49,100 +73,144 @@ export function AdminSidebar({
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Open menu"
-        className="fixed left-4 top-4 z-30 flex h-11 w-11 items-center justify-center rounded-md border border-white/10 bg-ink-950 text-bone lg:hidden"
-      >
-        <span className="sr-only">Open menu</span>
-        <div className="flex flex-col items-center gap-1">
-          <span className="block h-px w-5 bg-gold-300" />
-          <span className="block h-px w-5 bg-gold-300" />
-          <span className="block h-px w-5 bg-gold-300" />
-        </div>
-      </button>
+      {/* Top bar on phones and tablets */}
+      <div className="fixed inset-x-0 top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-white/95 px-3 backdrop-blur lg:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Open menu"
+          aria-expanded={open}
+          className={`relative flex min-h-12 items-center gap-2 rounded-xl bg-plum-800 px-4 text-base font-semibold text-white ${focusRing}`}
+        >
+          <span className="flex flex-col gap-1" aria-hidden="true">
+            <span className="block h-0.5 w-5 rounded bg-white" />
+            <span className="block h-0.5 w-5 rounded bg-white" />
+            <span className="block h-0.5 w-5 rounded bg-white" />
+          </span>
+          Menu
+          {totalNew > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white ring-2 ring-white">
+              {totalNew}
+            </span>
+          )}
+        </button>
+        <Link href="/admin" className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl ${focusRing}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-mark.png" alt="" className="h-9 w-9 shrink-0 object-contain" />
+          <span className="truncate text-lg font-bold text-plum-900">{pageName}</span>
+        </Link>
+      </div>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
-          onClick={() => setOpen(false)}
-        />
-      )}
+      {open && <div className="fixed inset-0 z-40 bg-plum-900/40 lg:hidden" onClick={() => setOpen(false)} aria-hidden="true" />}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 flex-col overflow-y-auto border-r border-white/10 bg-ink-950 px-4 py-6 transition-transform duration-300 ease-out lg:static lg:z-auto lg:w-64 lg:max-w-none lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-50 flex w-80 max-w-[88vw] shrink-0 flex-col overflow-y-auto border-r border-line bg-white transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-72 lg:max-w-none lg:translate-x-0 ${
+          open ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
       >
-        <div className="mb-2 flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="font-display text-lg text-gold-metal">Ojaskaraa Admin</p>
-            <p className="mt-0.5 truncate text-xs text-bone/40">{email}</p>
-          </div>
+        <div className="flex items-center gap-3 border-b border-line px-5 py-5">
+          <Link href="/admin" className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl ${focusRing}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-mark.png" alt="" className="h-11 w-11 shrink-0 object-contain" />
+            <span className="min-w-0">
+              <span className="block font-serif text-xl font-semibold leading-tight text-plum-900">Ojaskaraa</span>
+              <span className="block truncate text-sm text-plum-500">{email}</span>
+            </span>
+          </Link>
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close menu"
-            className="shrink-0 rounded-md p-1 text-bone/50 hover:text-bone lg:hidden"
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-line text-plum-800 hover:border-plum-700 lg:hidden ${focusRing}`}
           >
-            ✕
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
           </button>
         </div>
 
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mb-6 flex items-center justify-center gap-2 rounded-md border border-gold-400/30 bg-gold-400/10 px-3 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-400/20"
-        >
-          View my website ↗
-        </a>
+        <nav className="flex-1 px-3 py-4" aria-label="Admin menu">
+          <Link
+            href="/admin"
+            aria-current={pathname === "/admin" ? "page" : undefined}
+            className={navClass(pathname === "/admin")}
+          >
+            <NavIcon icon="dashboard" className="h-6 w-6 shrink-0" />
+            <span className="flex-1">Home</span>
+          </Link>
 
-        <nav className="flex flex-1 flex-col gap-1">
-          {NAV.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(item.href + "/");
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm transition-colors ${
-                  active ? "bg-gold-400/15 text-gold-300" : "text-bone/70 hover:bg-white/5 hover:text-bone"
-                }`}
-              >
-                <NavIcon icon={item.icon} className="shrink-0" />
-                <span className="flex-1">{item.label}</span>
-                {counts[item.href] > 0 && (
-                  <span className="rounded-full bg-gold-400 px-1.5 py-0.5 text-[10px] font-bold text-ink-950">
-                    {counts[item.href]}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+          {ADMIN_NAV.map((group) => (
+            <div key={group.heading} className="mt-5">
+              <p className="mb-1.5 px-3 text-xs font-bold uppercase tracking-[0.14em] text-plum-500">{group.heading}</p>
+              <ul className="space-y-1">
+                {group.items.map((item) => {
+                  const active = isActive(item.href);
+                  const count = counts[item.href] ?? 0;
+                  return (
+                    <li key={item.href}>
+                      <Link href={item.href} aria-current={active ? "page" : undefined} className={navClass(active)}>
+                        <NavIcon icon={item.icon} className="h-6 w-6 shrink-0" />
+                        <span className="flex-1">{item.label}</span>
+                        {count > 0 && (
+                          <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-red-600 px-2 text-sm font-bold text-white">
+                            {count}
+                            <span className="sr-only"> {countWords[item.href]}</span>
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              await fetch("/api/admin/auth/logout", { method: "POST" });
-              router.push("/admin/login");
-              router.refresh();
-            })
-          }
-          className="mt-4 rounded-md border border-white/10 px-3 py-2 text-left text-sm text-bone/60 hover:bg-white/5 hover:text-bone disabled:opacity-50"
-        >
-          Log out
-        </button>
+
+        <div className="space-y-2 border-t border-line p-4">
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 text-base font-bold text-plum-900 hover:bg-gold-300 ${focusRing}`}
+          >
+            <Icon name="globe" className="h-5 w-5" />
+            View my website
+          </a>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                await fetch("/api/admin/auth/logout", { method: "POST" });
+                router.push("/admin/login");
+                router.refresh();
+              })
+            }
+            className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-line bg-white px-4 text-base font-semibold text-plum-900 hover:border-plum-700 disabled:opacity-60 ${focusRing}`}
+          >
+            <Icon name="logout" className="h-5 w-5" />
+            {pending ? "Logging out…" : "Log out"}
+          </button>
+        </div>
       </aside>
     </>
   );
+}
+
+function navClass(active: boolean) {
+  return `relative flex min-h-12 items-center gap-3 rounded-xl px-3 text-base transition-colors ${focusRing} ${
+    active
+      ? "bg-plum-100 font-bold text-plum-900 before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-gold-500"
+      : "font-medium text-plum-800 hover:bg-paper hover:text-plum-900"
+  }`;
 }

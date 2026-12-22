@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { PublishToggle } from "@/components/admin/PublishToggle";
 import { ReorderButtons } from "@/components/admin/ReorderButtons";
 import { ConfirmDeleteButton } from "@/components/admin/ConfirmDeleteButton";
+import { AddPanel, EditPanel, EmptyState, ItemCard, PageHeader, Thumb } from "@/components/admin/AdminUI";
+import { Notice } from "@/components/simple/ui";
 import { TeamMemberForm } from "./TeamMemberForm";
 import {
   createTeamMember,
@@ -17,43 +19,39 @@ export default async function TeamAdminPage() {
   const atLimit = members.length >= 2;
 
   return (
-    <div className="max-w-3xl">
-      <h1 className="font-display text-2xl text-gold-metal">Team</h1>
-      <p className="mt-1 text-sm text-bone/50">
-        This section is limited to two profiles — Chairman and Managing Director — each shown with a photo and a
-        short message on the site.
-      </p>
+    <div className="max-w-4xl">
+      <PageHeader
+        icon="people"
+        title="Team"
+        intro="Two people are shown on your website: the Chairman and the Managing Director, each with a photo and a short message."
+      />
 
       {atLimit ? (
-        <p className="mt-6 rounded-lg border border-white/10 bg-white/[0.03] p-4 text-sm text-bone/50">
-          Both profiles are already set. Delete one below before adding a replacement.
-        </p>
+        <div className="mb-8">
+          <Notice tone="blue">Both people are already added. To put someone new, delete one first, then add the new person.</Notice>
+        </div>
       ) : (
-        <details className="mt-6 rounded-lg border border-white/10 bg-white/[0.03] p-4">
-          <summary className="cursor-pointer text-sm font-medium text-gold-300">+ Add team member</summary>
-          <div className="mt-4">
-            <TeamMemberForm action={createTeamMember} submitLabel="Add member" />
-          </div>
-        </details>
+        <AddPanel label="Add a person">
+          <TeamMemberForm action={createTeamMember} submitLabel="Add person" />
+        </AddPanel>
       )}
 
-      <div className="mt-6 space-y-3">
+      <div className="space-y-4">
         {members.map((member, index) => (
-          <div key={member.id} className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex min-w-[160px] flex-1 items-center gap-3">
-                {member.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={member.image} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <div className="h-12 w-12 shrink-0 rounded-full bg-white/10" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{member.name}</p>
-                  <p className="truncate text-xs text-bone/50">{member.role}</p>
-                </div>
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <ItemCard
+            key={member.id}
+            thumb={<Thumb src={member.image} round />}
+            title={member.name}
+            subtitle={member.role}
+            actions={
+              <>
+                <PublishToggle
+                  published={member.published}
+                  onToggle={async (next) => {
+                    "use server";
+                    await toggleTeamMemberPublished(member.id, next);
+                  }}
+                />
                 <ReorderButtons
                   canMoveUp={index > 0}
                   canMoveDown={index < members.length - 1}
@@ -66,31 +64,22 @@ export default async function TeamAdminPage() {
                     await reorderTeamMember(member.id, "down");
                   }}
                 />
-                <PublishToggle
-                  published={member.published}
-                  onToggle={async (next) => {
-                    "use server";
-                    await toggleTeamMemberPublished(member.id, next);
-                  }}
-                />
                 <ConfirmDeleteButton
+                  confirmText={`Remove ${member.name} from your website for good? You cannot get it back.`}
                   onDelete={async () => {
                     "use server";
                     await deleteTeamMember(member.id);
                   }}
                 />
-              </div>
-            </div>
-
-            <details className="mt-3">
-              <summary className="cursor-pointer text-xs text-bone/50">Edit</summary>
-              <div className="mt-3">
-                <TeamMemberForm action={updateTeamMember.bind(null, member.id)} initial={member} submitLabel="Save changes" />
-              </div>
-            </details>
-          </div>
+              </>
+            }
+          >
+            <EditPanel>
+              <TeamMemberForm action={updateTeamMember.bind(null, member.id)} initial={member} submitLabel="Save changes" />
+            </EditPanel>
+          </ItemCard>
         ))}
-        {members.length === 0 && <p className="text-sm text-bone/40">No team members yet.</p>}
+        {members.length === 0 && <EmptyState icon="user">No one added yet. Press “Add a person” above.</EmptyState>}
       </div>
     </div>
   );
