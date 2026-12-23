@@ -29,7 +29,7 @@ async function main() {
   await prisma.adminUser.upsert({
     where: { email },
     update: { passwordHash },
-    create: { email, passwordHash, role: "owner" },
+    create: { email, passwordHash, role: "main" },
   });
 
   console.log(`Admin user ready for ${email}. You can now log in at /admin/login.`);

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { AppPrompt, ADMIN_APP_TEXT } from "@/components/simple/AppPrompt";
 import { pushPublicKey } from "@/lib/push";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, isMain } from "@/lib/auth";
+import { AssistantBox } from "@/components/admin/assistant/AssistantBox";
+import { RequestList } from "@/components/admin/assistant/RequestList";
 import { NavIcon, type NavIconKey } from "@/components/admin/NavIcons";
 import { Icon } from "@/components/simple/Icon";
 import { Badge } from "@/components/simple/ui";
@@ -42,13 +44,23 @@ function today() {
 const focusRing = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-gold-500";
 
 export default async function AdminHomePage() {
-  const [user, newEnquiries, unreadMessages, homesInProgress] = await Promise.all([
-    getSessionUser(),
+  const user = await getSessionUser();
+  const main = isMain(user);
+  const [newEnquiries, unreadMessages, homesInProgress, waitingRequests, myRequests] = await Promise.all([
     prisma.enquiry.count({ where: { status: "new" } }),
     prisma.homeMessage.count({ where: { from: "client", readAt: null } }),
     prisma.home.count({ where: { finished: false } }),
+    main ? prisma.assistantRequest.count({ where: { status: { not: "done" } } }) : 0,
+    !main && user
+      ? prisma.assistantRequest.findMany({
+          where: { fromId: user.id },
+          orderBy: { createdAt: "desc" },
+          take: 4,
+          include: { photos: { select: { id: true }, orderBy: { order: "asc" } } },
+        })
+      : [],
   ]);
-  const allClear = newEnquiries === 0 && unreadMessages === 0;
+  const allClear = newEnquiries === 0 && unreadMessages === 0 && waitingRequests === 0;
 
   return (
     <div>
@@ -63,6 +75,13 @@ export default async function AdminHomePage() {
         {user?.email && <p className="sr-only">Signed in as {user.email}</p>}
       </header>
 
+      {!main && (
+        <div className="-mt-4 mb-12">
+          <AssistantBox />
+          <RequestList requests={myRequests} limit={3} />
+        </div>
+      )}
+
       <div className="-mt-4 mb-10">
         <AppPrompt audience="admin" publicKey={pushPublicKey()} text={ADMIN_APP_TEXT} />
       </div>
@@ -70,6 +89,17 @@ export default async function AdminHomePage() {
       <section aria-labelledby="every-day" className="mb-12">
         <GroupHeading id="every-day" title="Every day" note="Check these first." />
         <div className="grid gap-5 md:grid-cols-2">
+          {main && (
+            <BigTile
+              href="/admin/assistant"
+              icon="list"
+              label="Requests"
+              description="What the business owner asked for in the Ojaskaraa Assistant."
+              count={waitingRequests}
+              countLabel={waitingRequests === 1 ? "request waiting" : "requests waiting"}
+              calmLabel="No requests waiting"
+            />
+          )}
           <BigTile
             href="/admin/clients"
             icon="home"

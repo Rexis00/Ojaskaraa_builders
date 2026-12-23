@@ -12,8 +12,42 @@ model AdminUser {
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
+  /// "main": the person who runs the site (makes admin logins, gets assistant requests). "admin": the business owner.
   role         String
+  name         String   @default("")
+  /// Raised on a new password or removal, so older sign-ins stop working.
+  sessionEpoch Int      @default(0)
   createdAt    DateTime @default(now())
+}
+
+/// A job the business owner asks for in the "Ojaskaraa Assistant" box; the main account does it.
+model AssistantRequest {
+  id        String           @id @default(cuid())
+  fromId    String
+  fromName  String
+  body      String
+  /// new | doing | done
+  status    String           @default("new")
+  reply     String?
+  createdAt DateTime         @default(now())
+  doneAt    DateTime?
+  photos    AssistantPhoto[]
+
+  @@index([fromId, createdAt])
+  @@index([status, createdAt])
+}
+
+model AssistantPhoto {
+  id        String           @id @default(cuid())
+  requestId String
+  request   AssistantRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  data      Bytes
+  thumb     Bytes
+  width     Int
+  height    Int
+  order     Int              @default(0)
+
+  @@index([requestId])
 }
 
 model Category {

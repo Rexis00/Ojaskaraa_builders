@@ -10,7 +10,7 @@ import { Icon } from "@/components/simple/Icon";
 type NavItem = { href: string; label: string; icon: NavIconKey };
 
 /** The menu, in three plain groups: what you check every day, your website, and settings. */
-const ADMIN_NAV: { heading: string; items: NavItem[] }[] = [
+const BASE_NAV: { heading: string; items: NavItem[] }[] = [
   {
     heading: "Every day",
     items: [
@@ -41,19 +41,48 @@ const ADMIN_NAV: { heading: string; items: NavItem[] }[] = [
   },
 ];
 
+/**
+ * The main account also sees the requests and the logins page; the business
+ * owner sees the Ojaskaraa Assistant instead. Everyone has "My login".
+ */
+function navFor(main: boolean) {
+  return BASE_NAV.map((group) => {
+    if (group.heading === "Every day") {
+      const assistant: NavItem = main
+        ? { href: "/admin/assistant", label: "Requests", icon: "list" }
+        : { href: "/admin/assistant", label: "Ojaskaraa Assistant", icon: "chat" };
+      return { ...group, items: [assistant, ...group.items] };
+    }
+    if (group.heading === "Settings") {
+      const extra: NavItem[] = [
+        ...(main ? [{ href: "/admin/logins", label: "Logins", icon: "key" } as NavItem] : []),
+        { href: "/admin/my-login", label: "My login", icon: "user" },
+      ];
+      return { ...group, items: [...group.items, ...extra] };
+    }
+    return group;
+  });
+}
+
 const focusRing = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-gold-500";
 
 export function AdminSidebar({
   email,
+  main = false,
   newEnquiryCount = 0,
   newMessageCount = 0,
+  requestCount = 0,
 }: {
   email: string;
+  main?: boolean;
   newEnquiryCount?: number;
   newMessageCount?: number;
+  /** For the main account: requests waiting. For the owner: none (they get a notification when done). */
+  requestCount?: number;
 }) {
-  const counts: Record<string, number> = { "/admin/enquiries": newEnquiryCount, "/admin/clients": newMessageCount };
-  const countWords: Record<string, string> = { "/admin/enquiries": "new", "/admin/clients": "unread" };
+  const ADMIN_NAV = navFor(main);
+  const counts: Record<string, number> = { "/admin/enquiries": newEnquiryCount, "/admin/clients": newMessageCount, "/admin/assistant": requestCount };
+  const countWords: Record<string, string> = { "/admin/enquiries": "new", "/admin/clients": "unread", "/admin/assistant": "waiting" };
   const pathname = usePathname();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -62,7 +91,7 @@ export function AdminSidebar({
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const current = ADMIN_NAV.flatMap((g) => g.items).find((i) => isActive(i.href));
   const pageName = pathname === "/admin" ? "Home" : current?.label ?? "Admin";
-  const totalNew = newEnquiryCount + newMessageCount;
+  const totalNew = newEnquiryCount + newMessageCount + requestCount;
 
   // The menu is a fixed column on big screens (lg, 1024px+). On phones and
   // tablets it slides in from the left, opened with the big Menu button.

@@ -86,4 +86,6 @@ async function send(audience: Audience, ownerIds: string[] | null, note: (lang: 
 }
 
 export const notifyAdmins = (note: Note) => send("admin", null, () => note);
+/** Only these admin logins (for example the main account, or the owner who asked). */
+export const notifyAdminIds = (ids: string[], note: Note) => (ids.length ? send("admin", ids, () => note) : Promise.resolve(0));
 export const notifyClient = (clientId: string, note: (lang: "en" | "ne") => Note | null) => send("client", [clientId], note);

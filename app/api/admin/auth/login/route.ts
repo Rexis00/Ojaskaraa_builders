@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   }
 
   await clearFailures(guard);
-  const token = await signSession({ uid: user.id });
+  const token = await signSession({ uid: user.id, epoch: user.sessionEpoch });
   const response = NextResponse.json({ ok: true });
   response.cookies.set(sessionCookie.name, token, {
     httpOnly: true,
