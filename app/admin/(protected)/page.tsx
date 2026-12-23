@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AppPrompt, ADMIN_APP_TEXT } from "@/components/simple/AppPrompt";
+import { AppPrompt, ADMIN_APP_TEXT, MAIN_APP_TEXT } from "@/components/simple/AppPrompt";
 import { pushPublicKey } from "@/lib/push";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, isMain } from "@/lib/auth";
@@ -21,6 +21,11 @@ const WEBSITE: Tile[] = [
   { href: "/admin/testimonials", label: "Reviews", icon: "star", description: "What happy clients say: words, videos and photos." },
   { href: "/admin/social", label: "Social", icon: "share", description: "Instagram, Facebook and TikTok posts on your site." },
   { href: "/admin/media-coverage", label: "Media Coverage", icon: "newspaper", description: "News, TV and podcast stories about you." },
+];
+
+const EVERY_DAY: Tile[] = [
+  { href: "/admin/clients", label: "Client Homes", icon: "home", description: "Each client's home: progress, photos, payments and messages." },
+  { href: "/admin/enquiries", label: "Enquiries", icon: "mail", description: "Messages from people who filled in the contact form." },
 ];
 
 const SETTINGS: Tile[] = [
@@ -62,6 +67,60 @@ export default async function AdminHomePage() {
   ]);
   const allClear = newEnquiries === 0 && unreadMessages === 0 && waitingRequests === 0;
 
+  // The main account: just its two jobs. The rest of the admin is one tap away, for doing requests.
+  if (main) {
+    const ownerLogins = await prisma.adminUser.count({ where: { role: "admin" } });
+    return (
+      <div>
+        <header className="mb-10">
+          <p className="text-base font-semibold text-plum-500">{today()}</p>
+          <h1 className="mt-1 font-serif text-4xl font-semibold leading-tight text-plum-900 sm:text-5xl">{greeting()}</h1>
+          <p className="mt-3 max-w-2xl text-lg text-plum-500">
+            {waitingRequests ? "The business owner has asked for something." : "No requests are waiting for you."}
+          </p>
+        </header>
+
+        <div className="-mt-4 mb-10">
+          <AppPrompt audience="admin" publicKey={pushPublicKey()} text={MAIN_APP_TEXT} />
+        </div>
+
+        <div className="mb-12 grid gap-5 md:grid-cols-2">
+          <BigTile
+            href="/admin/assistant"
+            icon="list"
+            label="Requests"
+            description="What the business owner asked for in the Ojaskaraa Assistant."
+            count={waitingRequests}
+            countLabel={waitingRequests === 1 ? "request waiting" : "requests waiting"}
+            calmLabel="No requests waiting"
+          />
+          <BigTile
+            href="/admin/logins"
+            icon="key"
+            label="Logins"
+            description="Make a login for the business owner, or give them a new password."
+            count={0}
+            countLabel=""
+            calmLabel={ownerLogins ? `${ownerLogins} owner ${ownerLogins === 1 ? "login" : "logins"}` : "No owner login yet"}
+          />
+        </div>
+
+        <details className="group rounded-2xl border-2 border-line bg-white">
+          <summary className={`flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-2xl px-5 text-lg font-bold text-plum-800 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+            <span className="flex-1">
+              Everything else in the admin
+              <span className="block text-base font-normal text-plum-500">Client homes, website pages and settings, for when you do a request.</span>
+            </span>
+            <Icon name="arrow" className="h-5 w-5 shrink-0 transition-transform group-open:rotate-90" />
+          </summary>
+          <div className="grid gap-4 px-5 pb-6 pt-2">
+            <TileGrid tiles={[...EVERY_DAY, ...WEBSITE, ...SETTINGS]} />
+          </div>
+        </details>
+      </div>
+    );
+  }
+
   return (
     <div>
       <header className="mb-10">
@@ -89,17 +148,6 @@ export default async function AdminHomePage() {
       <section aria-labelledby="every-day" className="mb-12">
         <GroupHeading id="every-day" title="Every day" note="Check these first." />
         <div className="grid gap-5 md:grid-cols-2">
-          {main && (
-            <BigTile
-              href="/admin/assistant"
-              icon="list"
-              label="Requests"
-              description="What the business owner asked for in the Ojaskaraa Assistant."
-              count={waitingRequests}
-              countLabel={waitingRequests === 1 ? "request waiting" : "requests waiting"}
-              calmLabel="No requests waiting"
-            />
-          )}
           <BigTile
             href="/admin/clients"
             icon="home"

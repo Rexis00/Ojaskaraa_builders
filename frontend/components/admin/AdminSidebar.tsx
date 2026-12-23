@@ -45,20 +45,27 @@ const BASE_NAV: { heading: string; items: NavItem[] }[] = [
  * The main account also sees the requests and the logins page; the business
  * owner sees the Ojaskaraa Assistant instead. Everyone has "My login".
  */
-function navFor(main: boolean) {
+function navFor(main: boolean): { heading: string; items: NavItem[]; folded?: boolean }[] {
+  if (main) {
+    return [
+      {
+        heading: "Your work",
+        items: [
+          { href: "/admin/assistant", label: "Requests", icon: "list" },
+          { href: "/admin/logins", label: "Logins", icon: "key" },
+          { href: "/admin/my-login", label: "My login", icon: "user" },
+        ],
+      },
+      // Everything else stays one tap away, for doing a request.
+      ...BASE_NAV.map((group) => ({ ...group, folded: true })),
+    ];
+  }
   return BASE_NAV.map((group) => {
     if (group.heading === "Every day") {
-      const assistant: NavItem = main
-        ? { href: "/admin/assistant", label: "Requests", icon: "list" }
-        : { href: "/admin/assistant", label: "Ojaskaraa Assistant", icon: "chat" };
-      return { ...group, items: [assistant, ...group.items] };
+      return { ...group, items: [{ href: "/admin/assistant", label: "Ojaskaraa Assistant", icon: "chat" } as NavItem, ...group.items] };
     }
     if (group.heading === "Settings") {
-      const extra: NavItem[] = [
-        ...(main ? [{ href: "/admin/logins", label: "Logins", icon: "key" } as NavItem] : []),
-        { href: "/admin/my-login", label: "My login", icon: "user" },
-      ];
-      return { ...group, items: [...group.items, ...extra] };
+      return { ...group, items: [...group.items, { href: "/admin/my-login", label: "My login", icon: "user" } as NavItem] };
     }
     return group;
   });
@@ -81,7 +88,10 @@ export function AdminSidebar({
   requestCount?: number;
 }) {
   const ADMIN_NAV = navFor(main);
-  const counts: Record<string, number> = { "/admin/enquiries": newEnquiryCount, "/admin/clients": newMessageCount, "/admin/assistant": requestCount };
+  // The main account only hears about requests; the owner sees the business counts.
+  const counts: Record<string, number> = main
+    ? { "/admin/assistant": requestCount }
+    : { "/admin/enquiries": newEnquiryCount, "/admin/clients": newMessageCount };
   const countWords: Record<string, string> = { "/admin/enquiries": "new", "/admin/clients": "unread", "/admin/assistant": "waiting" };
   const pathname = usePathname();
   const router = useRouter();
@@ -91,7 +101,7 @@ export function AdminSidebar({
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const current = ADMIN_NAV.flatMap((g) => g.items).find((i) => isActive(i.href));
   const pageName = pathname === "/admin" ? "Home" : current?.label ?? "Admin";
-  const totalNew = newEnquiryCount + newMessageCount + requestCount;
+  const totalNew = main ? requestCount : newEnquiryCount + newMessageCount;
 
   // The menu is a fixed column on big screens (lg, 1024px+). On phones and
   // tablets it slides in from the left, opened with the big Menu button.
@@ -179,31 +189,50 @@ export function AdminSidebar({
             <span className="flex-1">Home</span>
           </Link>
 
-          {ADMIN_NAV.map((group) => (
-            <div key={group.heading} className="mt-5">
-              <p className="mb-1.5 px-3 text-xs font-bold uppercase tracking-[0.14em] text-plum-500">{group.heading}</p>
-              <ul className="space-y-1">
-                {group.items.map((item) => {
-                  const active = isActive(item.href);
-                  const count = counts[item.href] ?? 0;
-                  return (
-                    <li key={item.href}>
-                      <Link href={item.href} aria-current={active ? "page" : undefined} className={navClass(active)}>
-                        <NavIcon icon={item.icon} className="h-6 w-6 shrink-0" />
-                        <span className="flex-1">{item.label}</span>
-                        {count > 0 && (
-                          <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-red-600 px-2 text-sm font-bold text-white">
-                            {count}
-                            <span className="sr-only"> {countWords[item.href]}</span>
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          {(() => {
+            const renderGroup = (group: (typeof ADMIN_NAV)[number]) => (
+              <div key={group.heading} className="mt-5">
+                <p className="mb-1.5 px-3 text-xs font-bold uppercase tracking-[0.14em] text-plum-500">{group.heading}</p>
+                <ul className="space-y-1">
+                  {group.items.map((item) => {
+                    const active = isActive(item.href);
+                    const count = counts[item.href] ?? 0;
+                    return (
+                      <li key={item.href}>
+                        <Link href={item.href} aria-current={active ? "page" : undefined} className={navClass(active)}>
+                          <NavIcon icon={item.icon} className="h-6 w-6 shrink-0" />
+                          <span className="flex-1">{item.label}</span>
+                          {count > 0 && (
+                            <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-red-600 px-2 text-sm font-bold text-white">
+                              {count}
+                              <span className="sr-only"> {countWords[item.href]}</span>
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+            const shown = ADMIN_NAV.filter((g) => !g.folded);
+            const folded = ADMIN_NAV.filter((g) => g.folded);
+            const insideFolded = folded.some((g) => g.items.some((i) => isActive(i.href)));
+            return (
+              <>
+                {shown.map(renderGroup)}
+                {folded.length > 0 && (
+                  <details open={insideFolded || undefined} className="group mt-6 border-t border-line pt-3">
+                    <summary className={`flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-3 text-base font-semibold text-plum-700 hover:bg-plum-100/60 [&::-webkit-details-marker]:hidden ${focusRing}`}>
+                      <span className="flex-1">Everything else</span>
+                      <Icon name="arrow" className="h-5 w-5 transition-transform group-open:rotate-90" />
+                    </summary>
+                    {folded.map(renderGroup)}
+                  </details>
+                )}
+              </>
+            );
+          })()}
         </nav>
 
         <div className="space-y-2 border-t border-line p-4">

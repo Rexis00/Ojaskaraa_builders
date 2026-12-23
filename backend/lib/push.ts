@@ -85,7 +85,14 @@ async function send(audience: Audience, ownerIds: string[] | null, note: (lang: 
   }
 }
 
-export const notifyAdmins = (note: Note) => send("admin", null, () => note);
+/**
+ * Business news (client messages, enquiries, the morning summary) goes to the business owner's
+ * logins. The main account only gets assistant requests, unless no owner login exists yet.
+ */
+export async function notifyAdmins(note: Note) {
+  const owners = await prisma.adminUser.findMany({ where: { role: "admin" }, select: { id: true } }).catch(() => []);
+  return send("admin", owners.length ? owners.map((o) => o.id) : null, () => note);
+}
 /** Only these admin logins (for example the main account, or the owner who asked). */
 export const notifyAdminIds = (ids: string[], note: Note) => (ids.length ? send("admin", ids, () => note) : Promise.resolve(0));
 export const notifyClient = (clientId: string, note: (lang: "en" | "ne") => Note | null) => send("client", [clientId], note);

@@ -221,3 +221,9 @@ export const ADMIN_APP_TEXT: AppPromptText = {
   notNow: "Not now",
   failed: "That did not work. Please check your internet and try again.",
 };
+
+/** For the main account, whose phone only hears about assistant requests. */
+export const MAIN_APP_TEXT: AppPromptText = {
+  ...ADMIN_APP_TEXT,
+  note: "Hear about every new request from the business owner the moment it is sent.",
+};
